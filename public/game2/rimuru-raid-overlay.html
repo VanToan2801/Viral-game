@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rimuru Auto Role Raid – OBS Overlay</title>
+  <link rel="stylesheet" href="./styles/main.css">
+  <script>
+    console.log("[HTML] Standard script heartbeat - Browser is executing JS");
+    window.onerror = function (msg, url, lineNo, columnNo, error) {
+      console.error("[GLOBAL ERROR]", msg, "at", url, ":", lineNo, ":", columnNo, error);
+      return false;
+    };
+    window.onunhandledrejection = function (event) {
+      console.error("[UNHANDLED REJECTION]", event.reason);
+    };
+  </script>
+</head>
+
+<body>
+  <div id="game-container">
+    <div id="start-overlay" onclick="this.style.display='none'; document.dispatchEvent(new CustomEvent('app-start'));">
+      <button class="start-btn">BẮT ĐẦU / START</button>
+      <div class="start-hint">CLICK ĐỂ KÍCH HOẠT ÂM THANH</div>
+    </div>
+
+    <div id="bg-layer">
+      <div class="bg-stars"></div>
+    </div>
+    <div id="rage-overlay"></div>
+
+    <div id="screen-flash"></div>
+    <div id="screen-shake-container">
+      <div id="round-indicator">RAID BATTLE &nbsp;•&nbsp; HERO VS BOSS</div>
+
+      <div id="battle-container">
+        <!-- BOSS SIDE (LEFT) -->
+        <div id="boss-side" class="team-side left">
+          <div class="status-hub boss-hub">
+            <div class="team-label">BOSS TEAM</div>
+            <div class="stat-row">
+              <div class="bar-container">
+                <div id="boss-hp-bar" class="bar-fill hp" style="width: 100%;"></div>
+              </div>
+            </div>
+            <div class="stat-row">
+              <div class="bar-container">
+                <div id="boss-rage-bar" class="bar-fill rage" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+          <div id="boss-sprites" class="sprites-area"></div>
+        </div>
+
+        <!-- VS CENTER -->
+        <div id="vs-center">
+          <div class="vs-glow"></div>
+          <div class="vs-text">VS</div>
+        </div>
+
+        <!-- HERO SIDE (RIGHT) -->
+        <div id="hero-side" class="team-side right">
+          <div class="status-hub hero-hub">
+            <div class="team-label">HERO TEAM</div>
+            <div class="stat-row">
+              <div class="bar-container">
+                <div id="hero-hp-bar" class="bar-fill hp" style="width: 100%;"></div>
+              </div>
+            </div>
+            <div class="stat-row">
+              <div class="bar-container">
+                <div id="hero-rage-bar" class="bar-fill rage" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+          <div id="hero-sprites" class="sprites-area"></div>
+        </div>
+      </div>
+
+      <div id="effects-layer"></div>
+
+      <div id="phase-banner">
+        <div id="phase-text">BATTLE START!</div>
+        <div id="phase-sub">CHOOSE YOUR SIDE!</div>
+      </div>
+
+      <div id="skill-alert">
+        <div id="skill-alert-text">⚡ ULTIMATE READY! ⚡</div>
+      </div>
+
+      <div id="role-guide" class="mini-guide">
+        <div class="guide-title">COMMANDS</div>
+        <div class="cmd-group hero">
+          <div class="team-tag">HERO</div>
+          <div class="cmd-list">/attack /slash /focus /guard /heal /barrier</div>
+        </div>
+        <div class="cmd-group boss">
+          <div class="team-tag">BOSS</div>
+          <div class="cmd-list">/crush /devour /corrupt /shield /summon /drain</div>
+        </div>
+      </div>
+
+      <div id="chat-box">
+        <div class="chat-title">💬 BATTLE LOG</div>
+        <div id="chat-messages"></div>
+      </div>
+
+      <div id="leaderboard">
+        <div class="lb-title">🏆 TOP RAIDERS</div>
+        <div id="lb-list"></div>
+      </div>
+
+      <div id="status-bar">
+        <div id="sound-toggle" class="status-pill sound-btn">🔊</div>
+        <div class="status-pill timer">⏳ <span id="timer-display">3:00</span></div>
+        <div class="status-pill players"><span class="status-dot"></span> <span id="player-count">24</span> RAIDERS</div>
+        <div class="status-pill total-dmg">⚔ TOTAL DAMAGE: <span id="total-dmg-text">12.5K</span></div>
+      </div>
+
+      <div id="admin-panel">
+        <div class="admin-title">🕹 CONTROL</div>
+        <div class="admin-btns">
+          <button id="btn-wave-0" class="admin-btn" onclick="window.gameControls.setWave(0)">WAVE 1</button>
+          <button id="btn-wave-1" class="admin-btn" onclick="window.gameControls.setWave(1)">WAVE 2</button>
+          <button id="btn-wave-2" class="admin-btn" onclick="window.gameControls.setWave(2)">WAVE 3</button>
+          <button id="btn-wave-3" class="admin-btn" onclick="window.gameControls.setWave(3)">WAVE 4</button>
+          <button id="btn-wave-4" class="admin-btn" onclick="window.gameControls.setWave(4)">WAVE 5</button>
+        </div>
+      </div>
+
+      <div id="round-result">
+        <div id="result-title" class="result-title result-win">CHIẾN THẮNG!</div>
+        <div id="result-sub" class="result-sub">RIMURU BỊ TIÊU DIỆT!</div>
+      </div>
+
+      <div id="set-transition">
+        <div class="set-trans-content">
+          <div class="set-trans-title">SET HOÀN THÀNH!</div>
+          <div class="set-trans-sub">SET MỚI BẮT ĐẦU SAU</div>
+          <div class="set-trans-count" id="trans-count">5</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { GAME } from "./src/js/state.js";
+    
+    function updateScale() {
+      const container = document.getElementById('game-container');
+      if (!container) return;
+      
+      const targetWidth = 1920;
+      const targetHeight = 1080;
+      const windowWidth = window.innerWidth;
+      const windowHeight = window.innerHeight;
+      
+      const scaleX = windowWidth / targetWidth;
+      const scaleY = windowHeight / targetHeight;
+      const scale = Math.min(scaleX, scaleY);
+      
+      container.style.transform = `scale(${scale})`;
+      GAME.scale = scale;
+      console.log(`[Layout] Scaling to ${scale.toFixed(4)}`);
+    }
+
+    window.addEventListener('resize', updateScale);
+    window.addEventListener('load', updateScale);
+    // Initial call
+    updateScale();
+    // Safety check for late loads
+    setTimeout(updateScale, 500);
+  </script>
+
+  <script type="module" src="./src/js/main.js"></script>
+</body>
+
+</html>

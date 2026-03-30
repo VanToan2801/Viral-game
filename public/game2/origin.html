@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rimuru Auto Role Raid – OBS Overlay</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&family=Nunito:wght@400;700;800&display=swap');
+
+  :root {
+    --slime-blue: #00e5ff;
+    --slime-teal: #00bcd4;
+    --demon-purple: #7c3aed;
+    --demon-dark: #4c1d95;
+    --void-black: #0a0a14;
+    --hp-green: #00ff88;
+    --hp-yellow: #ffdd00;
+    --hp-red: #ff3366;
+    --gold: #ffd700;
+    --rose: #ff69b4;
+    --aura-glow: rgba(124,58,237,0.6);
+    --r1-color: #00e5ff;
+    --r2-color: #a855f7;
+    --r3-color: #ef4444;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    width: 1920px;
+    height: 1080px;
+    background: transparent;
+    overflow: hidden;
+    font-family: 'Rajdhani', sans-serif;
+    position: relative;
+  }
+
+  /* ===== BACKGROUND LAYER ===== */
+  #bg-layer {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 60%, #0d0d2b 0%, #000010 70%, #000 100%);
+    z-index: 0;
+  }
+
+  .bg-stars {
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(0,229,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 20%, rgba(168,85,247,0.6) 0%, transparent 100%),
+      radial-gradient(2px 2px at 50% 80%, rgba(0,229,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 10% 60%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 70%, rgba(168,85,247,0.4) 0%, transparent 100%);
+    animation: twinkle 4s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle { 0%{opacity:0.5} 100%{opacity:1} }
+
+  /* ===== RIMURU BOSS AREA ===== */
+  #boss-container {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 380px; height: 420px;
+    z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+
+  #boss-aura {
+    position: absolute;
+    width: 340px; height: 340px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--aura-glow) 0%, transparent 70%);
+    animation: aura-pulse 2s ease-in-out infinite;
+    z-index: 1;
+  }
+  @keyframes aura-pulse {
+    0%,100% { transform: scale(1); opacity: 0.6; }
+    50% { transform: scale(1.15); opacity: 1; }
+  }
+
+  #rimuru-sprite {
+    position: relative; z-index: 5;
+    width: 260px; height: 260px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* SLIME SVG */
+  .slime-body {
+    animation: slime-bounce 1.2s ease-in-out infinite;
+  }
+  @keyframes slime-bounce {
+    0%,100% { transform: translateY(0) scaleX(1) scaleY(1); }
+    40% { transform: translateY(-18px) scaleX(0.92) scaleY(1.12); }
+    60% { transform: translateY(0) scaleX(1.08) scaleY(0.94); }
+  }
+
+  /* ===== BOSS NAME ===== */
+  #boss-name {
+    position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+    font-family: 'Orbitron', monospace;
+    font-size: 20px; font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 15px var(--slime-blue), 0 0 30px var(--slime-blue);
+    white-space: nowrap;
+    letter-spacing: 3px;
+    z-index: 6;
+  }
+
+  /* ===== HP BAR ===== */
+  #hp-section {
+    position: absolute;
+    top: 40px; left: 50%; transform: translateX(-50%);
+    width: 700px;
+    z-index: 20;
+    text-align: center;
+  }
+
+  #hp-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px; font-weight: 700;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 4px;
+    margin-bottom: 4px;
+  }
+
+  #hp-bar-wrap {
+    position: relative;
+    height: 36px;
+    background: rgba(0,0,0,0.6);
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 0 20px rgba(0,0,0,0.8), inset 0 0 10px rgba(0,0,0,0.5);
+  }
+
+  #hp-bar-fill {
+    height: 100%;
+    border-radius: 18px;
+    background: linear-gradient(90deg, #00ff88, #00e5ff, #00ff88);
+    background-size: 200% 100%;
+    animation: hp-shimmer 2s linear infinite;
+    transition: width 0.4s ease, background 0.5s ease;
+    box-shadow: 0 0 15px rgba(0,255,136,0.8), 0 0 30px rgba(0,229,255,0.4);
+  }
+  @keyframes hp-shimmer {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+
+  #hp-text {
+    position: absolute;
+    top: 50%; left: 50%; transform: translate(-50%,-50%);
+    font-family: 'Orbitron', monospace;
+    font-size: 16px; font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 8px rgba(0,0,0,1);
+    z-index: 2;
+  }
+
+  /* ===== TIMER ===== */
+  #timer-section {
+    position: absolute;
+    top: 120px; left: 50%; transform: translateX(-50%);
+    z-index: 20;
+    text-align: center;
+  }
+
+  #timer-display {
+    font-family: 'Orbitron', monospace;
+    font-size: 86px; font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 20px var(--slime-blue), 0 0 40px var(--slime-blue), 0 0 80px rgba(0,229,255,0.4);
+    line-height: 1;
+    letter-spacing: 6px;
+    transition: color 0.3s, text-shadow 0.3s;
+  }
+  #timer-display.warning {
+    color: #ffdd00;
+    text-shadow: 0 0 20px #ffaa00, 0 0 40px #ff8800, 0 0 80px rgba(255,136,0,0.5);
+    animation: timer-pulse 0.5s ease-in-out infinite;
+  }
+  #timer-display.danger {
+    color: #ff3366;
+    text-shadow: 0 0 20px #ff0044, 0 0 40px #ff0044, 0 0 80px rgba(255,0,68,0.5);
+    animation: timer-pulse 0.3s ease-in-out infinite;
+  }
+  @keyframes timer-pulse {
+    0%,100%{ transform: scale(1); } 50%{ transform: scale(1.04); }
+  }
+
+  #timer-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px; font-weight: 700;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 6px;
+    margin-top: 4px;
+  }
+
+  /* ===== ROUND INDICATOR ===== */
+  #round-indicator {
+    position: absolute;
+    top: 16px; left: 50%; transform: translateX(-50%);
+    font-family: 'Orbitron', monospace;
+    font-size: 15px; font-weight: 900;
+    color: rgba(255,255,255,0.9);
+    letter-spacing: 8px;
+    z-index: 20;
+    text-shadow: 0 0 10px var(--slime-blue);
+  }
+
+  /* ===== PHASE BANNER ===== */
+  #phase-banner {
+    position: absolute;
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    z-index: 100;
+    text-align: center;
+    display: none;
+    pointer-events: none;
+  }
+  #phase-banner.active { display: block; animation: banner-show 0.5s ease; }
+  @keyframes banner-show {
+    0% { transform: translate(-50%,-50%) scale(0.5); opacity: 0; }
+    70% { transform: translate(-50%,-50%) scale(1.08); opacity: 1; }
+    100% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+  }
+
+  #phase-text {
+    font-family: 'Orbitron', monospace;
+    font-size: 72px; font-weight: 900;
+    color: #fff;
+    text-shadow:
+      0 0 20px var(--slime-blue),
+      0 0 40px var(--slime-blue),
+      0 0 80px rgba(0,229,255,0.6),
+      0 6px 0 rgba(0,0,0,0.8);
+    letter-spacing: 4px;
+    line-height: 1.1;
+    animation: phase-glow 1.5s ease-in-out infinite alternate;
+    white-space: nowrap;
+  }
+  @keyframes phase-glow {
+    0% { text-shadow: 0 0 20px var(--slime-blue), 0 0 40px var(--slime-blue), 0 0 80px rgba(0,229,255,0.6), 0 6px 0 rgba(0,0,0,0.8); }
+    100% { text-shadow: 0 0 40px #fff, 0 0 60px var(--slime-blue), 0 0 120px rgba(0,229,255,0.8), 0 6px 0 rgba(0,0,0,0.8); }
+  }
+
+  #phase-sub {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 28px; font-weight: 700;
+    color: rgba(255,255,255,0.8);
+    letter-spacing: 6px;
+    margin-top: 8px;
+    text-transform: uppercase;
+  }
+
+  /* ===== ROLE GUIDE (LEFT PANEL) ===== */
+  #role-guide {
+    position: absolute;
+    left: 24px; top: 50%; transform: translateY(-50%);
+    width: 230px;
+    background: linear-gradient(135deg, rgba(10,10,30,0.92) 0%, rgba(20,10,50,0.92) 100%);
+    border: 1px solid rgba(0,229,255,0.3);
+    border-radius: 16px;
+    padding: 18px 14px;
+    z-index: 30;
+    box-shadow: 0 0 30px rgba(0,0,0,0.6), inset 0 0 20px rgba(0,229,255,0.03);
+    backdrop-filter: blur(10px);
+  }
+
+  .guide-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px; font-weight: 900;
+    color: var(--slime-blue);
+    letter-spacing: 3px;
+    text-align: center;
+    margin-bottom: 14px;
+    text-shadow: 0 0 8px var(--slime-blue);
+  }
+
+  .role-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin-bottom: 12px;
+    padding: 8px 10px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    border-left: 3px solid transparent;
+    transition: all 0.3s;
+  }
+  .role-item.warrior { border-left-color: #ef4444; }
+  .role-item.healer  { border-left-color: #22c55e; }
+  .role-item.mage    { border-left-color: var(--slime-blue); }
+  .role-item.tank    { border-left-color: #f59e0b; }
+
+  .role-icon { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+
+  .role-info { flex: 1; }
+  .role-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 12px; font-weight: 900;
+    color: #fff;
+    letter-spacing: 1px;
+  }
+  .role-desc {
+    font-size: 11px; color: rgba(255,255,255,0.5);
+    margin-top: 1px; line-height: 1.3;
+  }
+
+  .guide-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0,229,255,0.3), transparent);
+    margin: 12px 0;
+  }
+
+  .cmd-section .cmd-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px; color: rgba(255,255,255,0.4);
+    letter-spacing: 3px; margin-bottom: 8px;
+  }
+
+  .cmd-item {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 7px; font-size: 12px;
+  }
+  .cmd-tag {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px; font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+  .cmd-atk  { background: rgba(239,68,68,0.25); color: #ef4444; border: 1px solid rgba(239,68,68,0.4); }
+  .cmd-heal { background: rgba(34,197,94,0.25); color: #22c55e; border: 1px solid rgba(34,197,94,0.4); }
+  .cmd-crit { background: rgba(251,191,36,0.25); color: #fbbf24; border: 1px solid rgba(251,191,36,0.4); }
+  .cmd-dmg  { font-size: 11px; color: rgba(255,255,255,0.5); }
+
+  /* ===== CHAT BOX (RIGHT PANEL) ===== */
+  #chat-box {
+    position: absolute;
+    right: 24px; top: 50%; transform: translateY(-50%);
+    width: 250px; height: 340px;
+    background: linear-gradient(135deg, rgba(10,10,30,0.88) 0%, rgba(20,10,50,0.88) 100%);
+    border: 1px solid rgba(168,85,247,0.25);
+    border-radius: 16px;
+    padding: 14px 12px 10px;
+    z-index: 30;
+    box-shadow: 0 0 30px rgba(0,0,0,0.6), inset 0 0 20px rgba(168,85,247,0.03);
+    backdrop-filter: blur(10px);
+    overflow: hidden;
+  }
+
+  .chat-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px; font-weight: 900;
+    color: var(--demon-purple); letter-spacing: 3px;
+    margin-bottom: 10px;
+    text-shadow: 0 0 6px var(--demon-purple);
+    text-align: center;
+  }
+
+  #chat-messages {
+    height: calc(100% - 28px);
+    overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    gap: 5px;
+  }
+
+  .chat-msg {
+    font-size: 12px; line-height: 1.4;
+    padding: 5px 8px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 8px;
+    animation: chat-slide 0.3s ease;
+    border-left: 2px solid transparent;
+    word-break: break-word;
+  }
+  @keyframes chat-slide {
+    0% { transform: translateX(20px); opacity: 0; }
+    100% { transform: translateX(0); opacity: 1; }
+  }
+
+  .chat-msg.attack { border-left-color: #ef4444; }
+  .chat-msg.heal   { border-left-color: #22c55e; }
+  .chat-msg.crit   { border-left-color: #fbbf24; }
+  .chat-msg.role   { border-left-color: var(--slime-blue); }
+  .chat-msg.gift   { border-left-color: #ff69b4; }
+
+  .chat-user  { font-weight: 700; color: #fff; }
+  .chat-action{ color: rgba(255,255,255,0.5); }
+
+  /* ===== LEADERBOARD ===== */
+  #leaderboard {
+    position: absolute;
+    right: 24px; bottom: 20px;
+    width: 250px;
+    background: linear-gradient(135deg, rgba(10,10,30,0.88) 0%, rgba(30,10,50,0.88) 100%);
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 14px;
+    padding: 12px 12px 10px;
+    z-index: 30;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    backdrop-filter: blur(10px);
+  }
+
+  .lb-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px; font-weight: 900;
+    color: var(--gold); letter-spacing: 3px;
+    margin-bottom: 8px; text-align: center;
+    text-shadow: 0 0 6px rgba(255,215,0,0.5);
+  }
+
+  .lb-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 6px;
+    border-radius: 7px;
+    margin-bottom: 3px;
+    background: rgba(255,255,255,0.03);
+    font-size: 12px;
+  }
+  .lb-rank { font-family: 'Orbitron', monospace; font-size: 11px; font-weight: 900; width: 18px; color: rgba(255,255,255,0.3); }
+  .lb-rank.gold   { color: #ffd700; text-shadow: 0 0 6px #ffd700; }
+  .lb-rank.silver { color: #c0c0c0; }
+  .lb-rank.bronze { color: #cd7f32; }
+  .lb-name  { flex: 1; color: rgba(255,255,255,0.85); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lb-dmg   { font-family: 'Orbitron', monospace; font-size: 10px; font-weight: 700; color: #ff8888; }
+
+  /* ===== STATUS NOTIFICATIONS ===== */
+  #skill-alert {
+    position: absolute;
+    top: 280px; left: 50%; transform: translateX(-50%);
+    z-index: 80;
+    text-align: center;
+    pointer-events: none;
+    display: none;
+  }
+  #skill-alert.active { display: block; }
+
+  #skill-alert-text {
+    font-family: 'Orbitron', monospace;
+    font-size: 28px; font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 15px #ef4444, 0 0 30px #ef4444;
+    letter-spacing: 2px;
+    animation: skill-flash 0.4s ease-in-out;
+    white-space: nowrap;
+  }
+  @keyframes skill-flash {
+    0% { transform: scale(0.8); opacity: 0; }
+    50% { transform: scale(1.08); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ===== DAMAGE POPUP LAYER ===== */
+  #effects-layer {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    overflow: hidden;
+  }
+
+  .dmg-popup {
+    position: absolute;
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    pointer-events: none;
+    animation: dmg-float 1.4s ease forwards;
+    white-space: nowrap;
+  }
+  @keyframes dmg-float {
+    0%   { transform: translate(-50%,-50%) scale(0.6); opacity: 1; }
+    20%  { transform: translate(-50%,-80%) scale(1.1); opacity: 1; }
+    100% { transform: translate(-50%,-200%) scale(0.8); opacity: 0; }
+  }
+
+  .dmg-normal { font-size: 32px; color: #ff8888; text-shadow: 0 0 10px #ff4444; }
+  .dmg-crit   { font-size: 48px; color: #ffd700; text-shadow: 0 0 15px #ffaa00, 0 0 30px #ff8800; }
+  .dmg-heal   { font-size: 30px; color: #00ff88; text-shadow: 0 0 10px #00cc66; }
+  .dmg-boss   { font-size: 36px; color: #ff3366; text-shadow: 0 0 15px #cc0033; }
+
+  /* ===== PARTICLE SYSTEM ===== */
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: particle-burst linear forwards;
+  }
+  @keyframes particle-burst {
+    0%   { transform: translate(0,0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+  }
+
+  /* ===== SCREEN EFFECTS ===== */
+  #screen-flash {
+    position: absolute; inset: 0;
+    pointer-events: none; z-index: 90;
+    opacity: 0; background: white;
+    transition: opacity 0.05s;
+  }
+  #screen-shake-container { position: absolute; inset: 0; }
+
+  /* ===== SLIME RAIN ===== */
+  .slime-drop {
+    position: absolute;
+    width: 18px; height: 22px;
+    border-radius: 50% 50% 60% 60%;
+    pointer-events: none;
+    animation: slime-fall linear forwards;
+    top: -30px;
+  }
+  @keyframes slime-fall {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(1120px) rotate(360deg); opacity: 0; }
+  }
+
+  /* ===== ROUND END OVERLAY ===== */
+  #round-result {
+    position: absolute; inset: 0;
+    z-index: 200;
+    display: none;
+    align-items: center; justify-content: center;
+    flex-direction: column;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(6px);
+  }
+  #round-result.active { display: flex; }
+
+  .result-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 80px; font-weight: 900;
+    letter-spacing: 6px;
+    animation: result-appear 0.6s ease forwards;
+  }
+  .result-win  { color: #00ff88; text-shadow: 0 0 30px #00ff88, 0 0 60px rgba(0,255,136,0.5); }
+  .result-lose { color: #ff3366; text-shadow: 0 0 30px #ff3366, 0 0 60px rgba(255,51,102,0.5); }
+  @keyframes result-appear {
+    0% { transform: scale(0.3) rotate(-5deg); opacity: 0; }
+    70% { transform: scale(1.1) rotate(1deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .result-sub {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 28px; color: rgba(255,255,255,0.7);
+    letter-spacing: 4px; margin-top: 12px;
+  }
+
+  /* ===== SELECT ROLE PHASE OVERLAY ===== */
+  #role-phase-overlay {
+    position: absolute;
+    top: 220px; left: 50%; transform: translateX(-50%);
+    z-index: 60;
+    text-align: center;
+    display: none;
+    pointer-events: none;
+  }
+  #role-phase-overlay.active { display: block; }
+
+  .choose-role-text {
+    font-family: 'Orbitron', monospace;
+    font-size: 52px; font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 20px var(--slime-blue), 0 0 40px var(--slime-blue);
+    animation: choose-glow 0.8s ease-in-out infinite alternate;
+    letter-spacing: 4px;
+    white-space: nowrap;
+  }
+  @keyframes choose-glow {
+    0% { text-shadow: 0 0 20px var(--slime-blue), 0 0 40px var(--slime-blue); }
+    100% { text-shadow: 0 0 40px #fff, 0 0 60px var(--slime-blue), 0 0 100px var(--slime-blue); }
+  }
+  .choose-role-sub {
+    font-size: 22px; color: rgba(255,255,255,0.65);
+    letter-spacing: 3px; margin-top: 8px;
+    font-weight: 600;
+  }
+
+  /* ===== RAGE MODE ===== */
+  #rage-overlay {
+    position: absolute; inset: 0;
+    pointer-events: none; z-index: 40;
+    border: 4px solid rgba(255,0,0,0.5);
+    box-shadow: inset 0 0 80px rgba(255,0,0,0.3);
+    display: none;
+    animation: rage-border 0.5s ease-in-out infinite alternate;
+  }
+  #rage-overlay.active { display: block; }
+  @keyframes rage-border {
+    0% { border-color: rgba(255,0,0,0.3); box-shadow: inset 0 0 60px rgba(255,0,0,0.2); }
+    100% { border-color: rgba(255,0,0,0.8); box-shadow: inset 0 0 120px rgba(255,0,0,0.4); }
+  }
+
+  /* ===== BOTTOM STATUS BAR ===== */
+  #status-bar {
+    position: absolute;
+    bottom: 16px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 16px; align-items: center;
+    z-index: 30;
+  }
+  .status-pill {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px; font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid;
+    letter-spacing: 1px;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(5px);
+    display: flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .status-pill.players { border-color: rgba(0,229,255,0.4); color: var(--slime-blue); }
+  .status-pill.total-dmg { border-color: rgba(255,136,136,0.4); color: #ff8888; }
+  .status-pill.set-info  { border-color: rgba(168,85,247,0.4); color: #a855f7; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: dot-blink 1s infinite; }
+  @keyframes dot-blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* ===== SET TRANSITION ===== */
+  #set-transition {
+    position: absolute; inset: 0;
+    z-index: 300;
+    display: none;
+    align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, #0a0a2e 0%, #000 100%);
+  }
+  #set-transition.active { display: flex; }
+
+  .set-trans-content { text-align: center; }
+  .set-trans-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 60px; font-weight: 900;
+    color: var(--slime-blue);
+    text-shadow: 0 0 30px var(--slime-blue), 0 0 60px rgba(0,229,255,0.5);
+    letter-spacing: 6px;
+    animation: trans-pulse 1s ease-in-out infinite;
+  }
+  @keyframes trans-pulse { 0%,100%{opacity:0.8} 50%{opacity:1} }
+  .set-trans-sub {
+    font-size: 24px; color: rgba(255,255,255,0.5);
+    letter-spacing: 4px; margin-top: 16px;
+  }
+  .set-trans-count {
+    font-family: 'Orbitron', monospace;
+    font-size: 100px; font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 40px #fff;
+    margin-top: 10px;
+    animation: count-pop 0.5s ease;
+  }
+  @keyframes count-pop {
+    0% { transform: scale(0.5); } 50% { transform: scale(1.2); } 100% { transform: scale(1); }
+  }
+
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div id="bg-layer"><div class="bg-stars"></div></div>
+<div id="rage-overlay"></div>
+
+<!-- Screen Flash -->
+<div id="screen-flash"></div>
+<div id="screen-shake-container">
+
+  <!-- Round Indicator -->
+  <div id="round-indicator">ROUND 1 / 3 &nbsp;•&nbsp; SET 1</div>
+
+  <!-- HP Section -->
+  <div id="hp-section">
+    <div id="hp-label">RIMURU HP</div>
+    <div id="hp-bar-wrap">
+      <div id="hp-bar-fill" style="width:100%"></div>
+      <div id="hp-text">10,000 / 10,000</div>
+    </div>
+  </div>
+
+  <!-- Timer -->
+  <div id="timer-section">
+    <div id="timer-display">3:00</div>
+    <div id="timer-label">TIME REMAINING</div>
+  </div>
+
+  <!-- Boss -->
+  <div id="boss-container">
+    <div id="boss-aura"></div>
+    <div id="rimuru-sprite">
+      <!-- SVG Slime Phase 1 -->
+      <svg id="slime-svg" width="220" height="220" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="slime-grad" cx="40%" cy="35%" r="60%">
+            <stop offset="0%" stop-color="#80ffff"/>
+            <stop offset="40%" stop-color="#00e5ff"/>
+            <stop offset="100%" stop-color="#0088aa"/>
+          </radialGradient>
+          <radialGradient id="slime-inner" cx="40%" cy="30%" r="50%">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.6)"/>
+            <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+          </radialGradient>
+          <filter id="slime-glow">
+            <feGaussianBlur stdDeviation="4" result="blur"/>
+            <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+          </filter>
+          <radialGradient id="eye-grad" cx="30%" cy="30%" r="60%">
+            <stop offset="0%" stop-color="#80ffff"/>
+            <stop offset="100%" stop-color="#004466"/>
+          </radialGradient>
+        </defs>
+        <g class="slime-body" filter="url(#slime-glow)">
+          <!-- Shadow -->
+          <ellipse cx="110" cy="188" rx="55" ry="10" fill="rgba(0,0,0,0.3)"/>
+          <!-- Body -->
+          <path d="M110,40 C145,40 175,65 180,95 C188,130 185,165 175,175 C160,188 140,192 110,192 C80,192 60,188 45,175 C35,165 32,130 40,95 C45,65 75,40 110,40 Z" fill="url(#slime-grad)"/>
+          <!-- Highlight -->
+          <path d="M90,55 C105,48 125,48 140,58 C150,65 155,78 150,85 C140,78 120,72 100,72 C85,72 72,78 68,85 C64,78 70,60 90,55 Z" fill="url(#slime-inner)" opacity="0.8"/>
+          <!-- Left eye -->
+          <ellipse cx="85" cy="115" rx="18" ry="20" fill="url(#eye-grad)"/>
+          <ellipse cx="85" cy="115" rx="11" ry="13" fill="#001a33"/>
+          <ellipse cx="80" cy="109" rx="4" ry="5" fill="white" opacity="0.9"/>
+          <!-- Right eye -->
+          <ellipse cx="135" cy="115" rx="18" ry="20" fill="url(#eye-grad)"/>
+          <ellipse cx="135" cy="115" rx="11" ry="13" fill="#001a33"/>
+          <ellipse cx="130" cy="109" rx="4" ry="5" fill="white" opacity="0.9"/>
+          <!-- Smile -->
+          <path d="M90,145 Q110,162 130,145" stroke="#004466" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <!-- Cheeks -->
+          <ellipse cx="70" cy="138" rx="10" ry="6" fill="rgba(255,150,150,0.35)"/>
+          <ellipse cx="150" cy="138" rx="10" ry="6" fill="rgba(255,150,150,0.35)"/>
+          <!-- Tentacle/blob extensions -->
+          <path d="M45,100 C30,90 25,70 40,60 C35,75 42,88 55,95 Z" fill="url(#slime-grad)" opacity="0.7"/>
+          <path d="M175,100 C190,90 195,70 180,60 C185,75 178,88 165,95 Z" fill="url(#slime-grad)" opacity="0.7"/>
+          <!-- Bubble 1 -->
+          <circle cx="55" cy="60" r="8" fill="rgba(0,229,255,0.4)" stroke="rgba(0,229,255,0.6)" stroke-width="1">
+            <animateTransform attributeName="transform" type="translate" values="0,0;-4,-12;0,0" dur="2.5s" repeatCount="indefinite"/>
+          </circle>
+          <!-- Bubble 2 -->
+          <circle cx="165" cy="65" r="6" fill="rgba(0,229,255,0.35)" stroke="rgba(0,229,255,0.5)" stroke-width="1">
+            <animateTransform attributeName="transform" type="translate" values="0,0;5,-15;0,0" dur="3s" repeatCount="indefinite"/>
+          </circle>
+          <!-- Bubble 3 -->
+          <circle cx="110" cy="45" r="5" fill="rgba(128,255,255,0.4)" stroke="rgba(128,255,255,0.6)" stroke-width="1">
+            <animateTransform attributeName="transform" type="translate" values="0,0;0,-18;0,0" dur="2s" repeatCount="indefinite"/>
+          </circle>
+        </g>
+      </svg>
+    </div>
+    <div id="boss-name">RIMURU TEMPEST</div>
+  </div>
+
+  <!-- Effects Layer -->
+  <div id="effects-layer"></div>
+
+  <!-- Role Phase Overlay -->
+  <div id="role-phase-overlay" class="active">
+    <div class="choose-role-text">🌀 CHỌN ROLE NGAY! 🌀</div>
+    <div class="choose-role-sub">Comment: WARRIOR / HEALER / MAGE / TANK</div>
+  </div>
+
+  <!-- Phase Banner -->
+  <div id="phase-banner">
+    <div id="phase-text">ROUND START!</div>
+    <div id="phase-sub">CHIẾN ĐẤU NÀO!</div>
+  </div>
+
+  <!-- Skill Alert -->
+  <div id="skill-alert">
+    <div id="skill-alert-text">⚡ PREDATOR! ⚡</div>
+  </div>
+
+  <!-- Role Guide -->
+  <div id="role-guide">
+    <div class="guide-title">⚔ BẢNG HƯỚNG DẪN ⚔</div>
+    <div class="role-item warrior">
+      <div class="role-icon">⚔️</div>
+      <div class="role-info">
+        <div class="role-name">WARRIOR</div>
+        <div class="role-desc">ATK x1.5<br>Tấn công mạnh</div>
+      </div>
+    </div>
+    <div class="role-item healer">
+      <div class="role-icon">💚</div>
+      <div class="role-info">
+        <div class="role-name">HEALER</div>
+        <div class="role-desc">HEAL x2<br>Hồi máu tốt</div>
+      </div>
+    </div>
+    <div class="role-item mage">
+      <div class="role-icon">🔮</div>
+      <div class="role-info">
+        <div class="role-name">MAGE</div>
+        <div class="role-desc">CRIT x2.5<br>Sát thương phép</div>
+      </div>
+    </div>
+    <div class="role-item tank">
+      <div class="role-icon">🛡️</div>
+      <div class="role-info">
+        <div class="role-name">TANK</div>
+        <div class="role-desc">ATK x1 SHIELD<br>Giảm skill boss</div>
+      </div>
+    </div>
+    <div class="guide-divider"></div>
+    <div class="cmd-section">
+      <div class="cmd-title">COMMANDS</div>
+      <div class="cmd-item">
+        <span class="cmd-tag cmd-atk">ATTACK / BOOM</span>
+        <span class="cmd-dmg">50–150 DMG</span>
+      </div>
+      <div class="cmd-item">
+        <span class="cmd-tag cmd-heal">HEAL</span>
+        <span class="cmd-dmg">+200 HP</span>
+      </div>
+      <div class="cmd-item">
+        <span class="cmd-tag cmd-crit">CRITICAL</span>
+        <span class="cmd-dmg">200–500 DMG</span>
+      </div>
+    </div>
+    <div class="guide-divider"></div>
+    <div class="cmd-section">
+      <div class="cmd-title">🎁 GIFTS</div>
+      <div style="font-size:11px; color:rgba(255,255,255,0.4); line-height:1.7;">
+        🌹 Rose → 300 DMG<br>
+        🦁 Lion → 2000 DMG<br>
+        🍦 Ice Cream → 800 DMG<br>
+        🌌 Universe → 5000 DMG
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat Box -->
+  <div id="chat-box">
+    <div class="chat-title">💬 LIVE CHAT</div>
+    <div id="chat-messages">
+      <div class="chat-msg role"><span class="chat-user">SlimeKing99</span> <span class="chat-action">→ MAGE ⚡</span></div>
+      <div class="chat-msg attack"><span class="chat-user">DarkHero</span> <span class="chat-action">→ ATTACK 💥</span></div>
+      <div class="chat-msg heal"><span class="chat-user">AngeLuv</span> <span class="chat-action">→ HEAL 💚</span></div>
+      <div class="chat-msg crit"><span class="chat-user">CritMaster</span> <span class="chat-action">→ CRITICAL ⭐</span></div>
+    </div>
+  </div>
+
+  <!-- Leaderboard -->
+  <div id="leaderboard">
+    <div class="lb-title">🏆 TOP DAMAGE</div>
+    <div id="lb-list">
+      <div class="lb-item"><span class="lb-rank gold">1</span><span class="lb-name">CritMaster</span><span class="lb-dmg">4,250</span></div>
+      <div class="lb-item"><span class="lb-rank silver">2</span><span class="lb-name">SlimeKing</span><span class="lb-dmg">3,100</span></div>
+      <div class="lb-item"><span class="lb-rank bronze">3</span><span class="lb-name">DarkHero</span><span class="lb-dmg">2,800</span></div>
+      <div class="lb-item"><span class="lb-rank">4</span><span class="lb-name">AngeLuv</span><span class="lb-dmg">1,200</span></div>
+      <div class="lb-item"><span class="lb-rank">5</span><span class="lb-name">Wanderer</span><span class="lb-dmg">950</span></div>
+    </div>
+  </div>
+
+  <!-- Status Bar -->
+  <div id="status-bar">
+    <div class="status-pill players"><span class="status-dot"></span> <span id="player-count">0</span> PLAYERS</div>
+    <div class="status-pill total-dmg">⚔ TOTAL: <span id="total-dmg-text">0</span> DMG</div>
+    <div class="status-pill set-info">SET <span id="set-num">1</span> &nbsp;•&nbsp; ROUND <span id="round-num">1</span>/3</div>
+  </div>
+
+  <!-- Round Result -->
+  <div id="round-result">
+    <div id="result-title" class="result-title result-win">CHIẾN THẮNG!</div>
+    <div id="result-sub" class="result-sub">RIMURU BỊ TIÊU DIỆT!</div>
+  </div>
+
+  <!-- Set Transition -->
+  <div id="set-transition">
+    <div class="set-trans-content">
+      <div class="set-trans-title">SET HOÀN THÀNH!</div>
+      <div class="set-trans-sub">SET MỚI BẮT ĐẦU SAU</div>
+      <div class="set-trans-count" id="trans-count">5</div>
+    </div>
+  </div>
+
+</div><!-- end shake container -->
+
+<script>
+// ============================================================
+//  RIMURU AUTO ROLE RAID – GAME ENGINE
+// ============================================================
+
+const GAME = {
+  // Config
+  ROUND_DURATION: 180,   // 3 minutes in seconds
+  CHOOSE_PHASE: 25,      // first 25 seconds = role selection
+  SET_TRANSITION: 7,     // seconds between sets
+
+  // Round configs
+  ROUNDS: [
+    { hp: 10000, name: "RIMURU TEMPEST", phase: 1, color: "#00e5ff", skillCount: 2 },
+    { hp: 12000, name: "DEMON LORD RIMURU", phase: 2, color: "#a855f7", skillCount: 2 },
+    { hp: 15000, name: "TRUE MA VƯƠNG RIMURU", phase: 3, color: "#ef4444", skillCount: 3 }
+  ],
+
+  // State
+  currentSet: 1,
+  currentRound: 0,
+  phase: "CHOOSE",  // CHOOSE | COMBAT | RESULT | TRANSITION
+  timer: 180,
+  timerInterval: null,
+  bossHp: 10000,
+  bossMaxHp: 10000,
+  players: {},
+  totalDamage: 0,
+  rageModeActive: false,
+  skillScheduled: [],
+  leaderboard: [],
+  chatMessages: [],
+};
+
+// Role multipliers
+const ROLE_MULTS = {
+  WARRIOR: { attack: 1.5, crit: 1.0, heal: 1.0 },
+  HEALER:  { attack: 1.0, crit: 1.0, heal: 2.0 },
+  MAGE:    { attack: 1.0, crit: 2.5, heal: 0.8 },
+  TANK:    { attack: 1.0, crit: 1.0, heal: 1.0, shield: true },
+};
+
+// Base damage
+const BASE_DMG = {
+  attack: () => 50 + Math.random() * 100,
+  crit:   () => 200 + Math.random() * 300,
+  heal:   () => 200,
+  gifts: { rose: 300, lion: 2000, icecream: 800, universe: 5000 }
+};
+
+// ===== DOM refs =====
+const $timer     = document.getElementById('timer-display');
+const $timerLbl  = document.getElementById('timer-label');
+const $hpFill    = document.getElementById('hp-bar-fill');
+const $hpText    = document.getElementById('hp-text');
+const $hpLabel   = document.querySelector('#hp-section #hp-label');
+const $roundInd  = document.getElementById('round-indicator');
+const $phaseBan  = document.getElementById('phase-banner');
+const $phaseText = document.getElementById('phase-text');
+const $phaseSub  = document.getElementById('phase-sub');
+const $rolePhas  = document.getElementById('role-phase-overlay');
+const $effects   = document.getElementById('effects-layer');
+const $flash     = document.getElementById('screen-flash');
+const $skillAlt  = document.getElementById('skill-alert');
+const $skillText = document.getElementById('skill-alert-text');
+const $chatMsgs  = document.getElementById('chat-messages');
+const $lbList    = document.getElementById('lb-list');
+const $pCount    = document.getElementById('player-count');
+const $totalDmg  = document.getElementById('total-dmg-text');
+const $setNum    = document.getElementById('set-num');
+const $roundNum  = document.getElementById('round-num');
+const $roundRes  = document.getElementById('round-result');
+const $resTitle  = document.getElementById('result-title');
+const $resSub    = document.getElementById('result-sub');
+const $setTrans  = document.getElementById('set-transition');
+const $transCount= document.getElementById('trans-count');
+const $bossAura  = document.getElementById('boss-aura');
+const $bossName  = document.getElementById('boss-name');
+const $rageOvl   = document.getElementById('rage-overlay');
+const $rimSprite = document.getElementById('rimuru-sprite');
+
+// ===== INIT =====
+function initRound() {
+  const cfg = GAME.ROUNDS[GAME.currentRound];
+  GAME.phase = "CHOOSE";
+  GAME.bossHp = cfg.hp;
+  GAME.bossMaxHp = cfg.hp;
+  GAME.timer = GAME.ROUND_DURATION;
+  GAME.rageModeActive = false;
+  GAME.totalDamage = 0;
+  GAME.players = {};
+
+  updateHpBar();
+  updateRoundLabel();
+  setBossAppearance(cfg);
+
+  // Show "CHOOSE ROLE" phase
+  $rolePhas.classList.add('active');
+  showBanner("⚔ ROUND " + (GAME.currentRound + 1) + " ⚔", cfg.name.toUpperCase());
+
+  // Schedule skills
+  scheduleSkills(cfg);
+
+  // Start timer
+  clearInterval(GAME.timerInterval);
+  GAME.timerInterval = setInterval(tickTimer, 1000);
+}
+
+function setBossAppearance(cfg) {
+  $bossName.textContent = cfg.name;
+
+  // Update aura color
+  const auraColor = cfg.phase === 1 ? 'rgba(0,229,255,0.6)'
+                  : cfg.phase === 2 ? 'rgba(124,58,237,0.6)'
+                  : 'rgba(239,68,68,0.7)';
+  $bossAura.style.background = `radial-gradient(circle, ${auraColor} 0%, transparent 70%)`;
+
+  // Swap sprite SVG based on phase
+  if (cfg.phase === 1) {
+    $rimSprite.innerHTML = getSlimeSVG();
+  } else if (cfg.phase === 2) {
+    $rimSprite.innerHTML = getDemonSVG();
+  } else {
+    $rimSprite.innerHTML = getMaVuongSVG();
+  }
+}
+
+function tickTimer() {
+  GAME.timer--;
+
+  // Switch from CHOOSE to COMBAT at 25s elapsed
+  if (GAME.timer === GAME.ROUND_DURATION - GAME.CHOOSE_PHASE && GAME.phase === "CHOOSE") {
+    GAME.phase = "COMBAT";
+    $rolePhas.classList.remove('active');
+    showBanner("⚡ CHIẾN ĐẤU! ⚡", "TẤN CÔNG RIMURU NGAY!");
+    setTimeout(() => hideBanner(), 2500);
+  }
+
+  const m = Math.floor(GAME.timer / 60);
+  const s = GAME.timer % 60;
+  $timer.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+
+  // Warning states
+  $timer.className = GAME.timer <= 15 ? 'danger'
+                   : GAME.timer <= 45 ? 'warning' : '';
+
+  if (GAME.timer <= 0) {
+    endRound(false);
+  }
+}
+
+function updateHpBar() {
+  const pct = Math.max(0, GAME.bossHp / GAME.bossMaxHp * 100);
+  $hpFill.style.width = pct + '%';
+
+  // Color shifts
+  if (pct > 50) {
+    $hpFill.style.background = 'linear-gradient(90deg, #00ff88, #00e5ff, #00ff88)';
+    $hpFill.style.boxShadow = '0 0 15px rgba(0,255,136,0.8)';
+  } else if (pct > 25) {
+    $hpFill.style.background = 'linear-gradient(90deg, #ffdd00, #ff8800, #ffdd00)';
+    $hpFill.style.boxShadow = '0 0 15px rgba(255,200,0,0.8)';
+  } else {
+    $hpFill.style.background = 'linear-gradient(90deg, #ff3366, #ff0044, #ff3366)';
+    $hpFill.style.boxShadow = '0 0 15px rgba(255,0,68,0.9)';
+  }
+
+  $hpText.textContent = `${Math.max(0, Math.floor(GAME.bossHp)).toLocaleString()} / ${GAME.bossMaxHp.toLocaleString()}`;
+}
+
+function updateRoundLabel() {
+  $roundInd.textContent = `ROUND ${GAME.currentRound + 1} / 3 • SET ${GAME.currentSet}`;
+  $setNum.textContent = GAME.currentSet;
+  $roundNum.textContent = GAME.currentRound + 1;
+}
+
+// ===== BOSS SKILLS =====
+function scheduleSkills(cfg) {
+  GAME.skillScheduled.forEach(t => clearTimeout(t));
+  GAME.skillScheduled = [];
+
+  const skills = cfg.phase === 3
+    ? ['predator','heal','rage','ultimate']
+    : ['predator','heal','rage'];
+
+  const numSkills = cfg.skillCount + (Math.random() > 0.5 ? 1 : 0);
+
+  for (let i = 0; i < numSkills; i++) {
+    // Distribute between 30s and 150s of the round
+    const delay = (30 + Math.random() * 120) * 1000;
+    const skill = skills[Math.floor(Math.random() * skills.length)];
+    const t = setTimeout(() => {
+      if (GAME.phase === "COMBAT") triggerBossSkill(skill);
+    }, delay);
+    GAME.skillScheduled.push(t);
+  }
+}
+
+function triggerBossSkill(skill) {
+  if (GAME.phase !== "COMBAT") return;
+
+  const skills = {
+    predator: { text: "⚫ PREDATOR! ⚫", color: "#6366f1", desc: "Boss nuốt 20% damage!" },
+    heal:     { text: "💚 RIMURU HEAL! 💚", color: "#22c55e", desc: "Boss hồi máu!" },
+    rage:     { text: "🔴 RAGE MODE! 🔴", color: "#ef4444", desc: "Giảm damage 50% trong 10s!" },
+    ultimate: { text: "🌑 ULTIMATE! 🌑", color: "#7c3aed", desc: "COUNTER DAMAGE!" }
+  };
+
+  const s = skills[skill];
+  $skillText.textContent = s.text;
+  $skillText.style.color = '#fff';
+  $skillText.style.textShadow = `0 0 15px ${s.color}, 0 0 30px ${s.color}`;
+  $skillAlt.classList.add('active');
+  setTimeout(() => $skillAlt.classList.remove('active'), 3000);
+
+  addChatMsg("RIMURU", s.text + " " + s.desc, "boss-skill");
+
+  // Execute skill effect
+  if (skill === "heal") {
+    const healAmt = 800 + Math.random() * 700;
+    GAME.bossHp = Math.min(GAME.bossMaxHp, GAME.bossHp + healAmt);
+    updateHpBar();
+    spawnDmgPopup(960, 500, `+${Math.floor(healAmt)}`, 'dmg-heal');
+    spawnParticles(960, 500, '#22c55e', 25);
+    screenFlash('rgba(0,255,136,0.15)');
+  } else if (skill === "rage") {
+    $rageOvl.classList.add('active');
+    GAME.rageModeActive = true;
+    spawnParticles(960, 540, '#ef4444', 40);
+    screenFlash('rgba(255,0,0,0.2)');
+    setTimeout(() => {
+      $rageOvl.classList.remove('active');
+      GAME.rageModeActive = false;
+    }, 10000);
+  } else if (skill === "ultimate") {
+    screenShake();
+    spawnSlimeRain('#7c3aed', 20);
+    screenFlash('rgba(124,58,237,0.4)');
+    spawnParticles(960, 540, '#7c3aed', 50);
+  } else if (skill === "predator") {
+    spawnParticles(960, 540, '#6366f1', 30);
+    screenFlash('rgba(99,102,241,0.25)');
+    // Absorb = reduce total by 15%
+    GAME.totalDamage = Math.floor(GAME.totalDamage * 0.85);
+    $totalDmg.textContent = GAME.totalDamage.toLocaleString();
+  }
+}
+
+// ===== ROUND END =====
+function endRound(won) {
+  clearInterval(GAME.timerInterval);
+  GAME.skillScheduled.forEach(t => clearTimeout(t));
+  GAME.phase = "RESULT";
+  $rageOvl.classList.remove('active');
+
+  if (won) {
+    $resTitle.className = "result-title result-win";
+    $resTitle.textContent = "🏆 CHIẾN THẮNG!";
+    $resSub.textContent = `RIMURU BỊ TIÊU DIỆT! TOTAL: ${GAME.totalDamage.toLocaleString()} DMG`;
+    spawnParticles(960, 540, '#00ff88', 80);
+    spawnSlimeRain('#00e5ff', 15);
+  } else {
+    $resTitle.className = "result-title result-lose";
+    $resTitle.textContent = "💀 THẤT BẠI!";
+    $resSub.textContent = `RIMURU CÒN ${Math.floor(GAME.bossHp).toLocaleString()} HP!`;
+    spawnParticles(960, 540, '#ff3366', 60);
+    screenShake();
+  }
+
+  $roundRes.classList.add('active');
+  updateLeaderboard();
+
+  setTimeout(() => {
+    $roundRes.classList.remove('active');
+    advanceRound();
+  }, 5000);
+}
+
+function advanceRound() {
+  GAME.currentRound++;
+
+  if (GAME.currentRound >= 3) {
+    // Set complete — transition
+    startSetTransition();
+  } else {
+    initRound();
+  }
+}
+
+function startSetTransition() {
+  GAME.phase = "TRANSITION";
+  $setTrans.classList.add('active');
+  let countdown = GAME.SET_TRANSITION;
+  $transCount.textContent = countdown;
+
+  const interval = setInterval(() => {
+    countdown--;
+    $transCount.textContent = countdown;
+    // Animate count
+    $transCount.style.animation = 'none';
+    $transCount.offsetHeight;
+    $transCount.style.animation = 'count-pop 0.5s ease';
+
+    if (countdown <= 0) {
+      clearInterval(interval);
+      $setTrans.classList.remove('active');
+      GAME.currentSet++;
+      GAME.currentRound = 0;
+      initRound();
+    }
+  }, 1000);
+}
+
+// ===== DAMAGE PROCESSING =====
+function processDamage(username, type, role) {
+  if (GAME.phase !== "COMBAT") return;
+
+  role = role || 'WARRIOR';
+  const mults = ROLE_MULTS[role] || ROLE_MULTS.WARRIOR;
+  let dmg = 0, isHeal = false;
+
+  if (type === 'attack') {
+    dmg = Math.floor(BASE_DMG.attack() * mults.attack);
+    if (GAME.rageModeActive) dmg = Math.floor(dmg * 0.5);
+    GAME.bossHp -= dmg;
+    spawnDmgPopup(820 + Math.random()*280, 350 + Math.random()*200, `-${dmg}`, 'dmg-normal');
+    spawnParticles(960, 540, '#00e5ff', 12);
+    addChatMsg(username, `⚔ ATTACK! -${dmg} DMG`, 'attack');
+  } else if (type === 'crit') {
+    dmg = Math.floor(BASE_DMG.crit() * mults.crit);
+    if (GAME.rageModeActive) dmg = Math.floor(dmg * 0.5);
+    GAME.bossHp -= dmg;
+    spawnDmgPopup(960, 380, `💥 CRIT! -${dmg}`, 'dmg-crit');
+    spawnParticles(960, 500, '#ffd700', 30);
+    screenFlash('rgba(255,215,0,0.15)');
+    spawnSlimeRain('#ffd700', 8);
+    addChatMsg(username, `💥 CRITICAL! -${dmg} DMG`, 'crit');
+  } else if (type === 'heal') {
+    const healAmt = Math.floor(BASE_DMG.heal() * mults.heal);
+    GAME.bossHp = Math.min(GAME.bossMaxHp, GAME.bossHp + healAmt);
+    isHeal = true;
+    spawnDmgPopup(960, 450, `💚 HEAL +${healAmt}`, 'dmg-heal');
+    spawnParticles(960, 540, '#00ff88', 18);
+    addChatMsg(username, `💚 HEAL +${healAmt} HP`, 'heal');
+  }
+
+  if (!isHeal && dmg > 0) {
+    GAME.totalDamage += dmg;
+    $totalDmg.textContent = GAME.totalDamage.toLocaleString();
+
+    // Track player damage
+    if (!GAME.players[username]) GAME.players[username] = { dmg: 0, role };
+    GAME.players[username].dmg += dmg;
+    $pCount.textContent = Object.keys(GAME.players).length;
+    updateLeaderboard();
+  }
+
+  updateHpBar();
+
+  // Check boss dead
+  if (GAME.bossHp <= 0) {
+    GAME.bossHp = 0;
+    updateHpBar();
+    endRound(true);
+  }
+}
+
+function processGift(username, giftName) {
+  if (GAME.phase !== "COMBAT") return;
+
+  const gifts = {
+    'rose': { dmg: 300, color: '#ff69b4', label: '🌹 ROSE' },
+    'lion': { dmg: 2000, color: '#ffd700', label: '🦁 LION' },
+    'icecream': { dmg: 800, color: '#ff99cc', label: '🍦 ICE CREAM' },
+    'universe': { dmg: 5000, color: '#a855f7', label: '🌌 UNIVERSE' }
+  };
+
+  const g = gifts[giftName.toLowerCase()];
+  if (!g) return;
+
+  GAME.bossHp -= g.dmg;
+  GAME.totalDamage += g.dmg;
+  $totalDmg.textContent = GAME.totalDamage.toLocaleString();
+
+  spawnDmgPopup(960, 380, `${g.label}! -${g.dmg}`, 'dmg-crit');
+
+  if (giftName === 'lion' || giftName === 'universe') {
+    screenFlash(g.color + '40');
+    screenShake();
+    spawnSlimeRain(g.color, giftName === 'universe' ? 30 : 20);
+    spawnParticles(960, 540, g.color, 60);
+    if (giftName === 'universe') {
+      showBanner("🌌 UNIVERSE! 🌌", `${username} THẢ UNIVERSE! +5000 DMG!`);
+      setTimeout(hideBanner, 3000);
+    }
+  } else {
+    spawnParticles(960, 540, g.color, 20);
+  }
+
+  if (!GAME.players[username]) GAME.players[username] = { dmg: 0, role: 'WARRIOR' };
+  GAME.players[username].dmg += g.dmg;
+  $pCount.textContent = Object.keys(GAME.players).length;
+  updateLeaderboard();
+  updateHpBar();
+
+  addChatMsg(username, `${g.label} - ${g.dmg} DMG!`, 'gift');
+
+  if (GAME.bossHp <= 0) { GAME.bossHp = 0; updateHpBar(); endRound(true); }
+}
+
+// ===== LEADERBOARD =====
+function updateLeaderboard() {
+  const sorted = Object.entries(GAME.players)
+    .sort((a, b) => b[1].dmg - a[1].dmg)
+    .slice(0, 5);
+
+  const rankClass = ['gold','silver','bronze','',''];
+  $lbList.innerHTML = sorted.map(([name, data], i) =>
+    `<div class="lb-item">
+       <span class="lb-rank ${rankClass[i]}">${i+1}</span>
+       <span class="lb-name">${name}</span>
+       <span class="lb-dmg">${data.dmg.toLocaleString()}</span>
+     </div>`
+  ).join('');
+}
+
+// ===== CHAT =====
+function addChatMsg(user, text, type) {
+  const typeClass = {
+    'attack': 'attack', 'crit': 'crit', 'heal': 'heal',
+    'role': 'role', 'gift': 'gift', 'boss-skill': 'crit'
+  };
+  const cls = typeClass[type] || '';
+  const div = document.createElement('div');
+  div.className = `chat-msg ${cls}`;
+  div.innerHTML = `<span class="chat-user">${user}</span> <span class="chat-action">${text}</span>`;
+  $chatMsgs.appendChild(div);
+
+  // Keep max 6 messages
+  while ($chatMsgs.children.length > 6) {
+    $chatMsgs.removeChild($chatMsgs.firstChild);
+  }
+}
+
+// ===== VISUAL FX =====
+function spawnDmgPopup(x, y, text, cls) {
+  const el = document.createElement('div');
+  el.className = `dmg-popup ${cls}`;
+  el.textContent = text;
+  el.style.left = x + 'px';
+  el.style.top  = y + 'px';
+  $effects.appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+
+function spawnParticles(cx, cy, color, count) {
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div');
+    el.className = 'particle';
+    const size = 4 + Math.random() * 8;
+    const angle = Math.random() * Math.PI * 2;
+    const dist  = 80 + Math.random() * 160;
+    el.style.cssText = `
+      width:${size}px; height:${size}px;
+      background:${color};
+      left:${cx}px; top:${cy}px;
+      box-shadow: 0 0 ${size}px ${color};
+      --dx: ${Math.cos(angle) * dist}px;
+      --dy: ${Math.sin(angle) * dist}px;
+      animation-duration: ${0.5 + Math.random() * 0.8}s;
+    `;
+    $effects.appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+  }
+}
+
+function spawnSlimeRain(color, count) {
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'slime-drop';
+      el.style.cssText = `
+        left: ${Math.random() * 1920}px;
+        background: ${color};
+        opacity: 0.7;
+        box-shadow: 0 0 8px ${color};
+        animation-duration: ${0.8 + Math.random() * 1.2}s;
+      `;
+      $effects.appendChild(el);
+      setTimeout(() => el.remove(), 2200);
+    }, Math.random() * 600);
+  }
+}
+
+function screenFlash(color) {
+  $flash.style.background = color || 'white';
+  $flash.style.opacity = '1';
+  setTimeout(() => $flash.style.opacity = '0', 80);
+}
+
+function screenShake() {
+  const el = document.getElementById('screen-shake-container');
+  el.style.animation = 'none'; el.offsetHeight;
+  el.style.animation = 'shake 0.5s ease';
+}
+
+// Add shake keyframe dynamically
+const shakeStyle = document.createElement('style');
+shakeStyle.textContent = `
+  @keyframes shake {
+    0%,100%{transform:translate(0,0)}
+    10%{transform:translate(-8px,-4px)}
+    20%{transform:translate(8px,4px)}
+    30%{transform:translate(-6px,3px)}
+    40%{transform:translate(6px,-3px)}
+    50%{transform:translate(-4px,6px)}
+    60%{transform:translate(4px,-6px)}
+    70%{transform:translate(-3px,4px)}
+    80%{transform:translate(3px,-4px)}
+    90%{transform:translate(-2px,2px)}
+  }
+`;
+document.head.appendChild(shakeStyle);
+
+function showBanner(text, sub) {
+  $phaseText.textContent = text;
+  $phaseSub.textContent = sub;
+  $phaseBan.classList.add('active');
+}
+function hideBanner() { $phaseBan.classList.remove('active'); }
+
+// ===== TIKTOK INTEGRATION (TikFinity Web Hook Parser) =====
+// TikFinity posts to localhost or WebSocket — this handles incoming events
+// In production: connect to TikFinity's WebSocket output
+
+let tikfinityWS = null;
+
+function connectTikFinity() {
+  // TikFinity default WebSocket port: 21213
+  try {
+    tikfinityWS = new WebSocket('ws://localhost:21213');
+    tikfinityWS.onopen = () => console.log('[TikFinity] Connected');
+    tikfinityWS.onmessage = (e) => {
+      try { handleTikFinityEvent(JSON.parse(e.data)); }
+      catch(err) { console.error('[TikFinity] parse error', err); }
+    };
+    tikfinityWS.onerror = () => console.log('[TikFinity] Not connected – demo mode');
+    tikfinityWS.onclose = () => setTimeout(connectTikFinity, 5000);
+  } catch(e) { console.log('[TikFinity] WebSocket unavailable – demo mode'); }
+}
+
+function handleTikFinityEvent(data) {
+  const user = data.uniqueId || data.nickname || 'viewer';
+  const role = GAME.players[user]?.role || 'WARRIOR';
+
+  // Comment events
+  if (data.type === 'comment') {
+    const msg = (data.comment || '').toUpperCase().trim();
+
+    // Role selection (only during CHOOSE phase or first 25s)
+    if (GAME.phase === "CHOOSE" || GAME.timer > GAME.ROUND_DURATION - GAME.CHOOSE_PHASE) {
+      if (['WARRIOR','HEALER','MAGE','TANK'].includes(msg)) {
+        if (!GAME.players[user]) GAME.players[user] = { dmg: 0, role: msg };
+        else GAME.players[user].role = msg;
+        addChatMsg(user, `→ ${msg} ✅`, 'role');
+        $pCount.textContent = Object.keys(GAME.players).length;
+        return;
+      }
+    }
+
+    // Combat commands
+    if (msg === 'ATTACK' || msg === 'BOOM') processDamage(user, 'attack', role);
+    else if (msg === 'HEAL') processDamage(user, 'heal', role);
+    else if (msg === 'CRITICAL') processDamage(user, 'crit', role);
+  }
+
+  // Gift events
+  if (data.type === 'gift') {
+    const giftName = (data.giftName || '').toLowerCase();
+    if (giftName.includes('rose'))     processGift(user, 'rose');
+    else if (giftName.includes('lion')) processGift(user, 'lion');
+    else if (giftName.includes('ice') || giftName.includes('cream')) processGift(user, 'icecream');
+    else if (giftName.includes('universe') || giftName.includes('galaxy')) processGift(user, 'universe');
+  }
+}
+
+// ===== BOSS SVG GENERATORS =====
+function getSlimeSVG() {
+  return `<svg width="220" height="220" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="sg1" cx="40%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#80ffff"/>
+      <stop offset="40%" stop-color="#00e5ff"/>
+      <stop offset="100%" stop-color="#0088aa"/>
+    </radialGradient>
+    <filter id="sglow"><feGaussianBlur stdDeviation="4" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/></filter>
+  </defs>
+  <g class="slime-body" filter="url(#sglow)">
+    <ellipse cx="110" cy="188" rx="55" ry="10" fill="rgba(0,0,0,0.3)"/>
+    <path d="M110,40 C145,40 175,65 180,95 C188,130 185,165 175,175 C160,188 140,192 110,192 C80,192 60,188 45,175 C35,165 32,130 40,95 C45,65 75,40 110,40 Z" fill="url(#sg1)"/>
+    <path d="M90,55 C105,48 125,48 140,58 C150,65 155,78 150,85 C140,78 120,72 100,72 C85,72 72,78 68,85 C64,78 70,60 90,55 Z" fill="rgba(255,255,255,0.5)" opacity="0.8"/>
+    <ellipse cx="85" cy="115" rx="18" ry="20" fill="#e0f8ff"/>
+    <ellipse cx="85" cy="115" rx="11" ry="13" fill="#001a33"/>
+    <ellipse cx="80" cy="109" rx="4" ry="5" fill="white" opacity="0.9"/>
+    <ellipse cx="135" cy="115" rx="18" ry="20" fill="#e0f8ff"/>
+    <ellipse cx="135" cy="115" rx="11" ry="13" fill="#001a33"/>
+    <ellipse cx="130" cy="109" rx="4" ry="5" fill="white" opacity="0.9"/>
+    <path d="M90,145 Q110,162 130,145" stroke="#004466" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="70" cy="138" rx="10" ry="6" fill="rgba(255,150,150,0.35)"/>
+    <ellipse cx="150" cy="138" rx="10" ry="6" fill="rgba(255,150,150,0.35)"/>
+    <path d="M45,100 C30,90 25,70 40,60 C35,75 42,88 55,95 Z" fill="url(#sg1)" opacity="0.7"/>
+    <path d="M175,100 C190,90 195,70 180,60 C185,75 178,88 165,95 Z" fill="url(#sg1)" opacity="0.7"/>
+    <circle cx="55" cy="60" r="8" fill="rgba(0,229,255,0.4)" stroke="rgba(0,229,255,0.6)" stroke-width="1"><animateTransform attributeName="transform" type="translate" values="0,0;-4,-12;0,0" dur="2.5s" repeatCount="indefinite"/></circle>
+    <circle cx="165" cy="65" r="6" fill="rgba(0,229,255,0.35)" stroke="rgba(0,229,255,0.5)" stroke-width="1"><animateTransform attributeName="transform" type="translate" values="0,0;5,-15;0,0" dur="3s" repeatCount="indefinite"/></circle>
+    <circle cx="110" cy="45" r="5" fill="rgba(128,255,255,0.4)" stroke="rgba(128,255,255,0.6)" stroke-width="1"><animateTransform attributeName="transform" type="translate" values="0,0;0,-18;0,0" dur="2s" repeatCount="indefinite"/></circle>
+  </g></svg>`;
+}
+
+function getDemonSVG() {
+  return `<svg width="220" height="240" viewBox="0 0 220 240" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="dg1" cx="50%" cy="30%" r="60%">
+      <stop offset="0%" stop-color="#e8d5ff"/>
+      <stop offset="50%" stop-color="#b8a0e0"/>
+      <stop offset="100%" stop-color="#5b2d8e"/>
+    </radialGradient>
+    <filter id="dglow"><feGaussianBlur stdDeviation="5" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/></filter>
+    <linearGradient id="cloak" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a0a30"/>
+      <stop offset="50%" stop-color="#2d1054"/>
+      <stop offset="100%" stop-color="#0d0520"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#dglow)">
+    <!-- Cloak/Body -->
+    <path d="M60,130 C50,145 40,170 35,200 C45,195 55,188 65,182 C70,195 80,210 110,220 C140,210 150,195 155,182 C165,188 175,195 185,200 C180,170 170,145 160,130 Z" fill="url(#cloak)" opacity="0.95"/>
+    <!-- Aura glow rings -->
+    <ellipse cx="110" cy="175" rx="70" ry="20" fill="none" stroke="rgba(124,58,237,0.3)" stroke-width="2" opacity="0.6"><animate attributeName="rx" values="70;80;70" dur="2s" repeatCount="indefinite"/></ellipse>
+    <!-- Head -->
+    <ellipse cx="110" cy="90" rx="40" ry="45" fill="url(#dg1)"/>
+    <!-- Silver-blue hair -->
+    <path d="M70,80 C65,55 72,35 85,28 C78,50 80,70 82,85 Z" fill="#a0d0e8" opacity="0.9"/>
+    <path d="M150,80 C155,55 148,35 135,28 C142,50 140,70 138,85 Z" fill="#a0d0e8" opacity="0.9"/>
+    <path d="M80,45 C85,25 100,18 110,20 C115,18 130,22 138,38 C125,28 110,28 95,32 Z" fill="#c0e8f8"/>
+    <!-- Eyes - sharp demon -->
+    <ellipse cx="93" cy="95" rx="12" ry="10" fill="#200040"/>
+    <ellipse cx="93" cy="95" rx="7" ry="8" fill="#6600cc"/>
+    <ellipse cx="90" cy="91" rx="3" ry="3" fill="white" opacity="0.8"/>
+    <ellipse cx="127" cy="95" rx="12" ry="10" fill="#200040"/>
+    <ellipse cx="127" cy="95" rx="7" ry="8" fill="#6600cc"/>
+    <ellipse cx="124" cy="91" rx="3" ry="3" fill="white" opacity="0.8"/>
+    <!-- Subtle smile -->
+    <path d="M97,115 Q110,124 123,115" stroke="#5b2d8e" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Sword hint -->
+    <rect x="148" y="100" width="5" height="80" rx="2" fill="#a0c0e0" opacity="0.8"/>
+    <path d="M146,100 L153,90 L160,100 Z" fill="#c0d8f0" opacity="0.9"/>
+    <rect x="140" y="140" width="21" height="5" rx="2" fill="#8090b0" opacity="0.8"/>
+    <!-- Aura particles -->
+    <circle cx="78" cy="130" r="4" fill="rgba(124,58,237,0.6)"><animate attributeName="cy" values="130;118;130" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.6;1;0.6" dur="1.8s" repeatCount="indefinite"/></circle>
+    <circle cx="142" cy="140" r="3" fill="rgba(168,85,247,0.7)"><animate attributeName="cy" values="140;126;140" dur="2.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;1;0.5" dur="2.2s" repeatCount="indefinite"/></circle>
+  </g></svg>`;
+}
+
+function getMaVuongSVG() {
+  return `<svg width="240" height="260" viewBox="0 0 240 260" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="mg1" cx="50%" cy="30%" r="60%">
+      <stop offset="0%" stop-color="#f0e8ff"/>
+      <stop offset="40%" stop-color="#c8b0f0"/>
+      <stop offset="100%" stop-color="#3d1060"/>
+    </radialGradient>
+    <filter id="mstrong"><feGaussianBlur stdDeviation="6" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/></filter>
+    <linearGradient id="mcloak" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#080010"/>
+      <stop offset="50%" stop-color="#1a0838"/>
+      <stop offset="100%" stop-color="#040008"/>
+    </linearGradient>
+    <filter id="wing-glow"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <g filter="url(#mstrong)">
+    <!-- Dragon Wings -->
+    <path d="M120,110 C90,95 45,80 20,55 C15,48 18,38 28,40 C50,55 80,75 105,95 Z" fill="#1a0030" stroke="rgba(124,58,237,0.6)" stroke-width="1.5" opacity="0.9"/>
+    <path d="M105,95 C80,80 42,72 28,58 C40,65 68,78 95,98 Z" fill="rgba(124,58,237,0.25)"/>
+    <path d="M120,110 C150,95 195,80 220,55 C225,48 222,38 212,40 C190,55 160,75 135,95 Z" fill="#1a0030" stroke="rgba(124,58,237,0.6)" stroke-width="1.5" opacity="0.9"/>
+    <path d="M135,95 C160,80 198,72 212,58 C200,65 172,78 145,98 Z" fill="rgba(124,58,237,0.25)"/>
+    <!-- Long cloak -->
+    <path d="M65,140 C50,160 38,190 32,230 C50,220 68,208 80,200 C84,216 95,235 120,245 C145,235 156,216 160,200 C172,208 190,220 208,230 C202,190 190,160 175,140 Z" fill="url(#mcloak)" opacity="0.97"/>
+    <!-- Aura rings -->
+    <ellipse cx="120" cy="190" rx="80" ry="22" fill="none" stroke="rgba(124,58,237,0.4)" stroke-width="2.5"><animate attributeName="rx" values="80;96;80" dur="1.5s" repeatCount="indefinite"/></ellipse>
+    <ellipse cx="120" cy="190" rx="65" ry="16" fill="none" stroke="rgba(239,68,68,0.3)" stroke-width="1.5"><animate attributeName="rx" values="65;78;65" dur="1.8s" repeatCount="indefinite"/></ellipse>
+    <!-- Head -->
+    <ellipse cx="120" cy="88" rx="42" ry="46" fill="url(#mg1)"/>
+    <!-- Crown/horns -->
+    <path d="M95,55 C90,40 88,25 94,18 C98,30 98,43 100,55 Z" fill="#8060d0" opacity="0.9"/>
+    <path d="M145,55 C150,40 152,25 146,18 C142,30 142,43 140,55 Z" fill="#8060d0" opacity="0.9"/>
+    <path d="M115,48 C112,33 112,18 118,12 C121,22 122,38 122,48 Z" fill="#a080e8" opacity="0.85"/>
+    <!-- Long silver hair -->
+    <path d="M78,78 C60,60 55,35 65,22 C68,42 74,65 80,82 Z" fill="#c0d8f0" opacity="0.9"/>
+    <path d="M162,78 C180,60 185,35 175,22 C172,42 166,65 160,82 Z" fill="#c0d8f0" opacity="0.9"/>
+    <path d="M85,50 C90,30 108,18 120,18 C130,18 150,28 158,48 C142,34 120,30 100,36 Z" fill="#d0ecff"/>
+    <!-- Intense demon eyes -->
+    <ellipse cx="100" cy="94" rx="13" ry="11" fill="#0a001a"/>
+    <ellipse cx="100" cy="94" rx="8" ry="9" fill="#8800ff"/>
+    <ellipse cx="97" cy="90" rx="3" ry="3.5" fill="white" opacity="0.9"/>
+    <ellipse cx="140" cy="94" rx="13" ry="11" fill="#0a001a"/>
+    <ellipse cx="140" cy="94" rx="8" ry="9" fill="#8800ff"/>
+    <ellipse cx="137" cy="90" rx="3" ry="3.5" fill="white" opacity="0.9"/>
+    <!-- Sinister expression -->
+    <path d="M103,118 Q120,130 137,118" stroke="#4a0080" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <!-- Lightning bolts (slime aura) -->
+    <path d="M55,130 L50,148 L58,148 L52,168" stroke="#00e5ff" stroke-width="2" fill="none" opacity="0.7"><animate attributeName="opacity" values="0.7;0.2;0.7" dur="0.8s" repeatCount="indefinite"/></path>
+    <path d="M185,125 L190,143 L182,143 L188,163" stroke="#a855f7" stroke-width="2" fill="none" opacity="0.7"><animate attributeName="opacity" values="0.7;0.1;0.7" dur="0.9s" repeatCount="indefinite"/></path>
+    <!-- Floating orbs -->
+    <circle cx="60" cy="120" r="8" fill="rgba(139,0,255,0.5)" stroke="rgba(168,85,247,0.8)" stroke-width="1.5"><animate attributeName="cy" values="120;106;120" dur="2s" repeatCount="indefinite"/><animate attributeName="r" values="8;10;8" dur="2s" repeatCount="indefinite"/></circle>
+    <circle cx="180" cy="125" r="7" fill="rgba(239,68,68,0.45)" stroke="rgba(255,100,100,0.7)" stroke-width="1.5"><animate attributeName="cy" values="125;111;125" dur="2.5s" repeatCount="indefinite"/><animate attributeName="r" values="7;9;7" dur="2.5s" repeatCount="indefinite"/></circle>
+    <circle cx="120" cy="58" r="5" fill="rgba(0,229,255,0.5)" stroke="rgba(0,229,255,0.8)" stroke-width="1"><animate attributeName="cy" values="58;44;58" dur="1.5s" repeatCount="indefinite"/></circle>
+  </g></svg>`;
+}
+
+// ===== DEMO MODE (simulate chat events when TikFinity not connected) =====
+function startDemoMode() {
+  const demoUsers = ['SlimeKing','DarkHero','MagePro','TankBoi','HealerSan','CritMaster','RimurFan','ElvenMage','DragonLord','SlimeStar'];
+  const demoRoles = ['WARRIOR','HEALER','MAGE','TANK'];
+  const demoActions = ['ATTACK','ATTACK','BOOM','CRITICAL','HEAL','ATTACK','ATTACK','CRITICAL'];
+  const demoGifts  = [null, null, null, null, null, 'rose', null, null, null, 'lion'];
+
+  // Simulate initial role selection
+  setTimeout(() => {
+    demoUsers.forEach((u, i) => {
+      setTimeout(() => {
+        const role = demoRoles[i % 4];
+        if (!GAME.players[u]) GAME.players[u] = { dmg: 0, role };
+        addChatMsg(u, `→ ${role} ✅`, 'role');
+        $pCount.textContent = Object.keys(GAME.players).length;
+      }, i * 600);
+    });
+  }, 2000);
+
+  // Simulate combat after choose phase
+  setInterval(() => {
+    if (GAME.phase !== "COMBAT") return;
+    const user = demoUsers[Math.floor(Math.random() * demoUsers.length)];
+    const role = GAME.players[user]?.role || 'WARRIOR';
+    const giftRoll = demoGifts[Math.floor(Math.random() * demoGifts.length)];
+
+    if (giftRoll) {
+      processGift(user, giftRoll);
+    } else {
+      const action = demoActions[Math.floor(Math.random() * demoActions.length)];
+      if (action === 'ATTACK' || action === 'BOOM') processDamage(user, 'attack', role);
+      else if (action === 'CRITICAL') processDamage(user, 'crit', role);
+      else processDamage(user, 'heal', role);
+    }
+  }, 600);
+}
+
+// ===== BOOT =====
+window.onload = () => {
+  initRound();
+  connectTikFinity();
+  startDemoMode();  // Remove this line when TikFinity is connected
+};
+</script>
+</body>
+</html>

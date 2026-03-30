@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-brand-bg text-brand-text font-exo;
+    margin: 0;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    background: radial-gradient(circle at center, #0a0a25 0%, #04040d 100%);
+  }
+}
+
+@layer components {
+  .glass-panel {
+    @apply bg-brand-panel/60 backdrop-blur-md border border-white/5 shadow-2xl;
+  }
+  .glass-card {
+    @apply bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl;
+  }
+}
+
+@layer utilities {
+  .text-shadow-neon {
+    text-shadow: 0 0 10px rgba(255, 45, 85, 0.6), 0 0 20px rgba(255, 45, 85, 0.3);
+  }
+  .text-shadow-cyan {
+    text-shadow: 0 0 10px rgba(0, 245, 255, 0.6), 0 0 20px rgba(0, 245, 255, 0.3);
+  }
+  .bg-hp-gradient {
+    background: linear-gradient(90deg, #ff0040, #ff6020, #ffaa00);
+    box-shadow: 0 0 15px rgba(255, 0, 64, 0.4);
+  }
+  .bg-team-hp-gradient {
+    background: linear-gradient(90deg, #00aa44, #00ff88);
+    box-shadow: 0 0 15px rgba(0, 255, 136, 0.4);
+  }
+  .bg-logo-gradient {
+    background: linear-gradient(90deg, #ff2d55, #bf5fff, #00f5ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  @keyframes scanline {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+  .animate-scanline {
+    animation: scanline 2s linear infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  .animate-float {
+    animation: float 4s ease-in-out infinite;
+  }
+}

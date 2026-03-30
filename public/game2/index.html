@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>⚔ RIMURU RAID – LIVE v3</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --c-boss:#ff3366;--c-hero:#00e5ff;--c-gold:#ffd700;--c-purple:#a855f7;
+  --c-green:#00ff88;--c-bg:#08081a;
+  --glow-hero:0 0 20px #00e5ff,0 0 40px rgba(0,229,255,0.4);
+  --glow-boss:0 0 20px #ff3366,0 0 40px rgba(255,51,102,0.4);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Rajdhani',sans-serif;touch-action:none}
+#gc{width:100vw;height:100vh;position:relative;overflow:hidden;background:var(--c-bg)}
+
+/* ── BG ── */
+#bg{position:absolute;inset:0;z-index:0;transition:background 2s ease}
+.stars{position:absolute;inset:0;pointer-events:none}
+.star{position:absolute;border-radius:50%;animation:twink var(--d,3s) var(--delay,0s) ease-in-out infinite alternate}
+@keyframes twink{0%{opacity:0.15;transform:scale(0.7)}100%{opacity:1;transform:scale(1.3)}}
+
+/* ── RAGE BORDER ── */
+#rage-ov{position:absolute;inset:0;pointer-events:none;z-index:2;display:none;
+  border:5px solid rgba(255,0,0,0.6);box-shadow:inset 0 0 100px rgba(255,0,0,0.25);
+  animation:rage-b .4s ease-in-out infinite alternate}
+#rage-ov.on{display:block}
+@keyframes rage-b{0%{border-color:rgba(255,0,0,0.3)}100%{border-color:rgba(255,0,0,1);box-shadow:inset 0 0 140px rgba(255,0,0,0.5)}}
+
+#s-flash{position:absolute;inset:0;pointer-events:none;z-index:250;opacity:0;background:white;transition:opacity 0.05s}
+#s-shake{position:absolute;inset:0}
+@keyframes shake{0%,100%{transform:translate(0,0)}10%{transform:translate(-8px,-5px)}
+  20%{transform:translate(8px,5px)}30%{transform:translate(-6px,3px)}40%{transform:translate(6px,-3px)}
+  50%{transform:translate(-5px,7px)}60%{transform:translate(5px,-7px)}70%{transform:translate(-4px,5px)}
+  80%{transform:translate(4px,-5px)}90%{transform:translate(-2px,2px)}}
+
+/* ── TOP BAR ── */
+#top-bar{position:absolute;top:0;left:0;right:0;height:50px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 10px;z-index:40;
+  background:linear-gradient(180deg,rgba(0,0,0,0.85) 0%,rgba(0,0,0,0.3) 100%);
+  border-bottom:1px solid rgba(255,255,255,0.08);backdrop-filter:blur(12px)}
+#wave-badge{font-family:'Orbitron',monospace;font-size:9px;font-weight:900;letter-spacing:2px;
+  color:rgba(255,255,255,0.9);padding:4px 10px;border-radius:20px;
+  background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15)}
+#timer-wrap{display:flex;flex-direction:column;align-items:center;gap:1px}
+#timer-disp{font-family:'Orbitron',monospace;font-size:26px;font-weight:900;
+  color:var(--c-hero);text-shadow:var(--glow-hero);letter-spacing:3px;
+  transition:color .3s,text-shadow .3s;line-height:1}
+#timer-disp.warn{color:#ffdd00;text-shadow:0 0 15px #ffaa00;animation:tpulse .5s infinite}
+#timer-disp.danger{color:var(--c-boss);text-shadow:var(--glow-boss);animation:tpulse .3s infinite}
+@keyframes tpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+#timer-label{font-size:7px;font-weight:700;color:rgba(255,255,255,0.35);letter-spacing:3px}
+#top-right{display:flex;align-items:center;gap:6px}
+#player-pill{font-family:'Orbitron',monospace;font-size:8px;font-weight:700;
+  color:var(--c-hero);border:1px solid rgba(0,229,255,0.35);border-radius:20px;
+  padding:3px 8px;background:rgba(0,0,0,0.5);white-space:nowrap}
+.dot-live{width:5px;height:5px;border-radius:50%;background:#ff3366;display:inline-block;
+  margin-right:3px;animation:dblink .8s infinite}
+@keyframes dblink{0%,100%{opacity:1}50%{opacity:0.1}}
+#snd-btn{font-size:15px;cursor:pointer;background:rgba(255,255,255,0.08);
+  border:1px solid rgba(0,229,255,0.25);border-radius:8px;padding:4px 7px;color:#fff}
+#snd-btn.muted{filter:grayscale(1) opacity(0.5)}
+
+/* ── HP ZONE ── */
+#hp-zone{position:absolute;top:50px;left:0;right:0;padding:7px 10px 5px;z-index:25;
+  background:linear-gradient(180deg,rgba(0,0,0,0.65) 0%,rgba(0,0,0,0.15) 100%);
+  border-bottom:1px solid rgba(255,255,255,0.05)}
+.hp-row{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.hp-row:last-child{margin-bottom:0}
+.hp-lbl{font-family:'Orbitron',monospace;font-size:8px;font-weight:900;
+  letter-spacing:1px;width:42px;flex-shrink:0;text-align:right}
+.hp-lbl.b{color:var(--c-boss);text-shadow:0 0 8px var(--c-boss)}
+.hp-lbl.h{color:var(--c-hero);text-shadow:0 0 8px var(--c-hero)}
+.bars-col{flex:1;display:flex;flex-direction:column;gap:3px}
+.bar-bg{width:100%;height:9px;background:rgba(0,0,0,0.6);border-radius:5px;overflow:hidden;
+  border:1px solid rgba(255,255,255,0.07)}
+.bar-fill{height:100%;border-radius:5px;transition:width .4s ease,background .5s}
+.hp-fill{background:linear-gradient(90deg,#00ff88,#00ffcc);box-shadow:0 0 8px #00ff88}
+.rage-fill{background:linear-gradient(90deg,#ff7700,#ffaa00);box-shadow:0 0 6px #ff7700;width:0%}
+.hp-name{font-family:'Orbitron',monospace;font-size:8px;font-weight:700;
+  color:rgba(255,255,255,0.55);white-space:nowrap;width:58px;flex-shrink:0;
+  overflow:hidden;text-overflow:ellipsis}
+#dmg-pill{font-family:'Orbitron',monospace;font-size:8px;font-weight:700;
+  color:#ff8888;padding:2px 7px;border:1px solid rgba(255,136,136,0.3);
+  border-radius:20px;background:rgba(0,0,0,0.5);flex-shrink:0;white-space:nowrap}
+
+/* ── ARENA ── */
+#arena{position:absolute;top:128px;left:0;right:0;bottom:182px;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;z-index:10}
+#boss-zone{width:100%;flex:1;display:flex;align-items:flex-end;justify-content:center;
+  position:relative;padding-bottom:4px}
+#hero-zone{width:100%;flex:1;display:flex;align-items:flex-start;justify-content:center;
+  position:relative;padding-top:4px}
+#vs-div{width:100%;height:50px;display:flex;align-items:center;justify-content:center;
+  position:relative;flex-shrink:0}
+.vs-line-l,.vs-line-r{height:1px;flex:1}
+.vs-line-l{background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2))}
+.vs-line-r{background:linear-gradient(90deg,rgba(255,255,255,0.2),transparent)}
+.vs-glow-orb{position:absolute;width:100px;height:100px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,0.1) 0%,transparent 70%);
+  animation:vspulse 2s infinite}
+@keyframes vspulse{0%,100%{transform:scale(1);opacity:0.4}50%{transform:scale(1.5);opacity:1}}
+.vs-txt{font-family:'Orbitron',sans-serif;font-size:38px;font-weight:900;font-style:italic;
+  color:#fff;text-shadow:0 0 20px rgba(0,229,255,0.5),0 0 40px rgba(255,51,102,0.5);
+  letter-spacing:-2px;z-index:2;padding:0 14px}
+
+/* ── SPRITES ── */
+.sp-row{display:flex;align-items:flex-end;justify-content:center;gap:5px;padding:0 6px;
+  flex-wrap:nowrap;max-width:100%}
+#hero-zone .sp-row{align-items:flex-start}
+#boss-zone .sp-model{transform:scaleY(-1)}
+#hero-zone .char{transform:scaleX(-1)}
+#hero-zone .sp-name{transform:scaleX(-1)}
+.char{display:flex;flex-direction:column;align-items:center;position:relative;flex-shrink:0;transition:all .3s}
+.char[data-r="minion"]{width:46px;height:60px}
+.char[data-r="leader"]{width:90px;height:110px;z-index:5;animation:gleader 4s ease-in-out infinite}
+@keyframes gleader{0%,100%{filter:drop-shadow(0 0 12px rgba(255,255,255,0.2)) brightness(1)}
+  50%{filter:drop-shadow(0 0 30px rgba(255,255,255,0.55)) brightness(1.18)}}
+.sp-model{width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.sp-model svg{width:100%;height:auto;max-height:100%}
+.sp-name{font-family:'Rajdhani',sans-serif;font-size:8px;font-weight:700;color:#fff;
+  background:rgba(0,0,0,0.82);padding:1px 5px;border-radius:5px;margin-top:2px;
+  white-space:nowrap;border:1px solid rgba(255,255,255,0.12);max-width:74px;
+  overflow:hidden;text-overflow:ellipsis}
+
+/* ── SPRITE ANIMS ── */
+.body-bounce{animation:bbounce 2.5s ease-in-out infinite;transform-origin:bottom center}
+@keyframes bbounce{0%,100%{transform:scaleY(1)}50%{transform:scaleY(0.93) translateY(2px)}}
+.eye-glow{animation:eglow 1s ease-in-out infinite}
+@keyframes eglow{0%,100%{opacity:0.5;filter:brightness(1)}50%{opacity:1;filter:brightness(2.5)}}
+.ring-pulse{animation:rpulse 2s ease-in-out infinite;transform-origin:center}
+@keyframes rpulse{0%,100%{transform:scale(1);opacity:0.4}50%{transform:scale(1.15);opacity:1}}
+.weapon-swing{animation:wswing 3s ease-in-out infinite}
+@keyframes wswing{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-8deg) translateY(-4px)}}
+.char-hit{animation:chitshk .35s cubic-bezier(.36,.07,.19,.97) both !important;z-index:100 !important}
+@keyframes chitshk{0%,100%{transform:translateX(0);filter:brightness(1)}
+  10%,90%{filter:brightness(4) contrast(2)}20%,40%,60%,80%{transform:translateX(-8px)}
+  30%,50%,70%{transform:translateX(8px)}}
+.char-atk-l{animation:catkl .5s cubic-bezier(.4,0,.2,1)}
+@keyframes catkl{0%{transform:scale(1)}30%{transform:translateX(30px) scale(1.15)}100%{transform:translateX(0) scale(1)}}
+.char-atk-r{animation:catkr .5s cubic-bezier(.4,0,.2,1)}
+@keyframes catkr{0%{transform:scale(1)}30%{transform:translateX(-30px) scale(1.15)}100%{transform:translateX(0) scale(1)}}
+
+/* ── FX LAYER ── */
+#fx{position:absolute;inset:0;pointer-events:none;z-index:55;overflow:hidden}
+
+/* ── PHASE BANNER ── */
+#phase-ban{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:115;text-align:center;display:none;pointer-events:none;min-width:280px}
+#phase-ban.on{display:block;animation:banshow .5s ease}
+@keyframes banshow{0%{transform:translate(-50%,-50%) scale(0.4);opacity:0}
+  70%{transform:translate(-50%,-50%) scale(1.06);opacity:1}
+  100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+#phase-txt{font-family:'Orbitron',monospace;font-size:24px;font-weight:900;
+  color:#fff;text-shadow:0 0 20px var(--c-hero),0 0 40px var(--c-hero),0 5px 0 rgba(0,0,0,0.9);
+  letter-spacing:2px;line-height:1.2;animation:pglow 1.5s ease-in-out infinite alternate;
+  white-space:nowrap;background:rgba(0,0,0,0.6);padding:8px 22px;
+  border-radius:12px;border:1px solid rgba(255,255,255,0.15);backdrop-filter:blur(10px)}
+@keyframes pglow{0%{text-shadow:0 0 20px var(--c-hero),0 0 40px var(--c-hero),0 5px 0 rgba(0,0,0,0.9)}
+  100%{text-shadow:0 0 40px #fff,0 0 60px var(--c-hero),0 5px 0 rgba(0,0,0,0.9)}}
+#phase-sub{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;
+  color:rgba(255,255,255,0.75);letter-spacing:2px;margin-top:6px}
+
+/* ════════════════════════════════════════
+   ★ NEW: USERNAME FLOATER
+════════════════════════════════════════ */
+.user-floater{
+  position:absolute;pointer-events:none;z-index:200;
+  display:flex;align-items:center;gap:5px;
+  background:rgba(0,0,0,0.85);
+  border-radius:20px;padding:4px 10px;
+  border:1px solid rgba(255,255,255,0.2);
+  backdrop-filter:blur(6px);
+  white-space:nowrap;
+  animation:ufloat 2.2s ease-out forwards;
+  transform:translateX(-50%);
+}
+.user-floater.hero{border-color:rgba(0,229,255,0.6);box-shadow:0 0 12px rgba(0,229,255,0.3)}
+.user-floater.boss{border-color:rgba(255,51,102,0.6);box-shadow:0 0 12px rgba(255,51,102,0.3)}
+.user-floater .uf-avatar{
+  width:22px;height:22px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:900;flex-shrink:0;
+}
+.user-floater.hero .uf-avatar{background:var(--c-hero);color:#000}
+.user-floater.boss .uf-avatar{background:var(--c-boss);color:#fff}
+.user-floater .uf-name{font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;color:#fff}
+.user-floater .uf-action{font-family:'Orbitron',monospace;font-size:9px;font-weight:900;padding:1px 5px;border-radius:8px;margin-left:2px}
+.user-floater.hero .uf-action{background:rgba(0,229,255,0.25);color:var(--c-hero)}
+.user-floater.boss .uf-action{background:rgba(255,51,102,0.25);color:var(--c-boss)}
+@keyframes ufloat{
+  0%{opacity:0;transform:translateX(-50%) translateY(10px) scale(0.8)}
+  15%{opacity:1;transform:translateX(-50%) translateY(0) scale(1.05)}
+  30%{transform:translateX(-50%) translateY(0) scale(1)}
+  70%{opacity:1;transform:translateX(-50%) translateY(-20px)}
+  100%{opacity:0;transform:translateX(-50%) translateY(-40px) scale(0.9)}
+}
+
+/* ════════════════════════════════════════
+   ★ NEW: BOSS TAUNT BUBBLE
+════════════════════════════════════════ */
+#boss-taunt{
+  position:absolute;z-index:120;
+  left:50%;transform:translateX(-50%);
+  top:155px;
+  pointer-events:none;display:none;
+  max-width:280px;text-align:center;
+}
+#boss-taunt.on{display:block;animation:tauntpop .5s ease}
+@keyframes tauntpop{0%{transform:translateX(-50%) scale(0.5);opacity:0}
+  60%{transform:translateX(-50%) scale(1.08);opacity:1}
+  100%{transform:translateX(-50%) scale(1);opacity:1}}
+#taunt-bubble{
+  background:rgba(15,5,25,0.92);
+  border:2px solid var(--c-boss);
+  border-radius:14px;padding:8px 14px;
+  position:relative;backdrop-filter:blur(10px);
+  box-shadow:0 0 20px rgba(255,51,102,0.4),inset 0 0 20px rgba(255,51,102,0.05)
+}
+#taunt-bubble::after{
+  content:'▼';position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);
+  color:var(--c-boss);font-size:14px;text-shadow:0 0 10px var(--c-boss)
+}
+#taunt-name{font-family:'Orbitron',monospace;font-size:8px;font-weight:900;
+  color:var(--c-boss);letter-spacing:2px;margin-bottom:4px;text-shadow:0 0 8px var(--c-boss)}
+#taunt-text{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;
+  color:#fff;line-height:1.4;letter-spacing:.5px}
+
+/* ════════════════════════════════════════
+   ★ NEW: GIFT ANNOUNCEMENT
+════════════════════════════════════════ */
+#gift-announce{
+  position:absolute;top:155px;left:50%;transform:translateX(-50%);
+  z-index:125;pointer-events:none;display:none;min-width:260px;max-width:320px;
+}
+#gift-announce.on{display:block;animation:giftpop .5s cubic-bezier(.17,.67,.33,1.4)}
+@keyframes giftpop{0%{transform:translateX(-50%) scale(0.3) rotate(-5deg);opacity:0}
+  70%{transform:translateX(-50%) scale(1.08) rotate(1deg);opacity:1}
+  100%{transform:translateX(-50%) scale(1) rotate(0);opacity:1}}
+.gift-inner{
+  background:linear-gradient(135deg,rgba(20,5,40,0.95),rgba(40,10,20,0.95));
+  border:2px solid var(--c-gold);border-radius:16px;padding:10px 18px;
+  text-align:center;backdrop-filter:blur(12px);
+  box-shadow:0 0 30px rgba(255,215,0,0.4),inset 0 0 30px rgba(255,215,0,0.06)
+}
+.gift-icon{font-size:28px;display:block;margin-bottom:4px;animation:giftbounce .6s ease-in-out infinite alternate}
+@keyframes giftbounce{0%{transform:scale(1) rotate(-5deg)}100%{transform:scale(1.15) rotate(5deg)}}
+.gift-user{font-family:'Orbitron',monospace;font-size:11px;font-weight:900;
+  color:var(--c-gold);text-shadow:0 0 10px var(--c-gold);letter-spacing:1px}
+.gift-action{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;
+  color:#fff;margin-top:3px;letter-spacing:1px}
+.gift-skill{font-family:'Orbitron',monospace;font-size:10px;font-weight:900;
+  color:var(--c-hero);margin-top:4px;padding:3px 10px;border-radius:10px;
+  background:rgba(0,229,255,0.15);border:1px solid rgba(0,229,255,0.3);
+  display:inline-block;text-shadow:0 0 8px var(--c-hero)}
+
+/* ── STREAK + COMBO ── */
+#streak-ban{position:absolute;top:155px;left:50%;transform:translateX(-50%);
+  z-index:95;text-align:center;pointer-events:none;display:none}
+#streak-ban.on{display:block;animation:streakpop .4s ease}
+@keyframes streakpop{0%{transform:translateX(-50%) scale(0.6);opacity:0}
+  60%{transform:translateX(-50%) scale(1.12);opacity:1}100%{transform:translateX(-50%) scale(1);opacity:1}}
+#streak-txt{font-family:'Orbitron',monospace;font-size:14px;font-weight:900;
+  color:var(--c-gold);text-shadow:0 0 15px var(--c-gold),0 0 30px var(--c-gold);
+  letter-spacing:2px;white-space:nowrap;padding:4px 16px;
+  background:rgba(0,0,0,0.7);border-radius:20px;border:1px solid rgba(255,215,0,0.4)}
+#skill-alt{position:absolute;top:152px;left:50%;transform:translateX(-50%);
+  z-index:88;text-align:center;pointer-events:none;display:none}
+#skill-alt.on{display:block}
+#skill-txt{font-family:'Orbitron',monospace;font-size:13px;font-weight:900;
+  color:#fff;text-shadow:0 0 12px #ef4444,0 0 24px #ef4444;letter-spacing:1px;
+  white-space:nowrap;animation:sklfl .4s ease-in-out}
+@keyframes sklfl{0%{transform:scale(.8);opacity:0}50%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+#combo-meter{position:absolute;right:8px;top:152px;z-index:38;
+  background:rgba(0,0,0,0.75);border:1px solid rgba(255,215,0,0.3);
+  border-radius:10px;padding:5px 8px;backdrop-filter:blur(6px);
+  display:flex;flex-direction:column;align-items:center;gap:2px;min-width:52px}
+#combo-num{font-family:'Orbitron',monospace;font-size:20px;font-weight:900;
+  color:var(--c-gold);text-shadow:0 0 12px var(--c-gold);line-height:1;transition:transform .1s}
+#combo-num.pop{animation:combopop .15s ease}
+@keyframes combopop{0%{transform:scale(1.5)}100%{transform:scale(1)}}
+#combo-lbl{font-size:7px;font-weight:700;color:rgba(255,215,0,0.55);letter-spacing:2px}
+#combo-bar-bg{width:36px;height:3px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden}
+#combo-bar{height:100%;background:var(--c-gold);border-radius:2px;width:100%;transition:width .3s}
+
+/* ── ADMIN ── */
+#admin{position:absolute;left:8px;bottom:190px;width:52px;
+  background:rgba(5,5,20,0.88);border:1px solid rgba(0,229,255,0.18);
+  border-radius:10px;padding:6px 5px;z-index:40;backdrop-filter:blur(8px);
+  display:flex;flex-direction:column;gap:3px}
+.adm-lbl{font-family:'Orbitron',monospace;font-size:7px;font-weight:900;
+  color:var(--c-hero);text-align:center;letter-spacing:1px;margin-bottom:2px}
+.adm-btn{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);
+  border-radius:5px;color:rgba(255,255,255,0.55);font-family:'Orbitron',monospace;
+  font-size:7px;font-weight:700;padding:5px 2px;cursor:pointer;transition:all .2s;text-align:center}
+.adm-btn:active{transform:scale(0.9)}
+.adm-btn.on{background:var(--c-hero)!important;color:#000!important;border-color:#fff!important;box-shadow:0 0 10px var(--c-hero)}
+
+/* ── LEADERBOARD ── */
+#lb{position:absolute;right:8px;bottom:190px;width:96px;
+  background:rgba(5,5,20,0.88);border:1px solid rgba(255,215,0,0.18);
+  border-radius:10px;padding:6px;z-index:40;backdrop-filter:blur(8px)}
+.lb-ttl{font-family:'Orbitron',monospace;font-size:8px;font-weight:900;
+  color:var(--c-gold);text-align:center;letter-spacing:1px;margin-bottom:4px;
+  text-shadow:0 0 8px var(--c-gold)}
+.lb-row{font-size:9px;color:rgba(255,255,255,0.75);padding:2px 0;
+  display:flex;align-items:center;gap:3px;border-bottom:1px solid rgba(255,255,255,0.04);
+  white-space:nowrap;overflow:hidden}
+.lb-rank{color:var(--c-gold);font-weight:900;width:12px;flex-shrink:0;font-size:8px}
+.lb-name{flex:1;overflow:hidden;text-overflow:ellipsis;font-size:8px}
+.lb-dmg{color:#ff8888;font-weight:700;font-size:8px;flex-shrink:0}
+
+/* ── BOTTOM PANEL ── */
+#bot{position:absolute;bottom:0;left:0;right:0;height:182px;z-index:28;
+  display:flex;flex-direction:column;
+  background:rgba(3,3,16,0.96);border-top:1px solid rgba(255,255,255,0.07);
+  backdrop-filter:blur(16px)}
+#cmd-row{display:flex;align-items:center;gap:4px;padding:5px 8px;
+  border-bottom:1px solid rgba(255,255,255,0.05);flex-shrink:0}
+.ctag{font-family:'Orbitron',monospace;font-size:7px;font-weight:900;padding:3px 6px;border-radius:5px;flex-shrink:0}
+.ctag.h{background:var(--c-hero);color:#000}
+.ctag.b{background:var(--c-boss);color:#fff}
+.clist{font-size:9px;font-weight:600;color:rgba(255,255,255,0.45);
+  font-family:'Rajdhani',sans-serif;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chat-box{flex:1;display:flex;flex-direction:column;padding:5px 8px;overflow:hidden}
+.chat-ttl{font-family:'Orbitron',monospace;font-size:8px;font-weight:900;
+  color:rgba(255,255,255,0.5);margin-bottom:4px;letter-spacing:2px;
+  text-shadow:0 0 6px var(--c-hero)}
+#chat-msgs{flex:1;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.cmsg{font-family:'Rajdhani',sans-serif;font-size:11px;color:#fff;
+  background:rgba(255,255,255,0.05);padding:3px 8px;border-radius:6px;
+  border-left:3px solid transparent;animation:cpop .25s ease-out;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes cpop{0%{transform:translateX(-6px);opacity:0}100%{transform:translateX(0);opacity:1}}
+.cmsg.hero{border-left-color:var(--c-hero)}
+.cmsg.boss{border-left-color:var(--c-boss)}
+.cmsg.info{border-left-color:var(--c-purple);background:rgba(168,85,247,0.08);color:#c084fc}
+.cmsg.system{border-left-color:var(--c-gold);background:rgba(255,215,0,0.06);color:var(--c-gold)}
+.cmsg.gift{border-left-color:var(--c-gold);background:rgba(255,215,0,0.1);color:#fff}
+.cu{font-weight:800;color:var(--c-hero);margin-right:3px}
+.cmsg.boss .cu,.cmsg.gift .cu{color:#ff9999}
+
+/* ── RESULT SCREEN ── */
+#result-scr{position:absolute;inset:0;z-index:200;display:none;
+  align-items:center;justify-content:center;flex-direction:column;
+  background:rgba(0,0,0,0.88);backdrop-filter:blur(10px)}
+#result-scr.on{display:flex}
+.res-title{font-family:'Orbitron',monospace;font-size:34px;font-weight:900;
+  letter-spacing:3px;animation:resapp .6s ease forwards;text-align:center}
+.res-win{color:var(--c-green);text-shadow:0 0 30px var(--c-green),0 0 60px var(--c-green)}
+.res-lose{color:var(--c-boss);text-shadow:0 0 30px var(--c-boss)}
+@keyframes resapp{0%{transform:scale(0.3) rotate(-5deg);opacity:0}70%{transform:scale(1.1) rotate(1deg)}100%{transform:scale(1) rotate(0deg);opacity:1}}
+.res-sub{font-family:'Rajdhani',sans-serif;font-size:14px;color:rgba(255,255,255,0.65);
+  letter-spacing:2px;margin-top:8px;text-align:center;padding:0 20px}
+.res-wave{font-family:'Orbitron',monospace;font-size:10px;color:var(--c-gold);
+  margin-top:14px;letter-spacing:2px;animation:rcnt 1s ease-in-out infinite alternate}
+@keyframes rcnt{0%{opacity:0.4}100%{opacity:1}}
+
+/* ── MVP SCREEN ── */
+#mvp-scr{position:absolute;inset:0;z-index:210;display:none;
+  flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(0,0,0,0.92);backdrop-filter:blur(12px)}
+#mvp-scr.on{display:flex;animation:mvpfade .8s ease}
+@keyframes mvpfade{0%{opacity:0}100%{opacity:1}}
+#mvp-title{font-family:'Orbitron',monospace;font-size:14px;font-weight:900;
+  color:var(--c-gold);letter-spacing:6px;text-shadow:0 0 20px var(--c-gold);
+  margin-bottom:6px}
+#mvp-wave{font-family:'Rajdhani',sans-serif;font-size:12px;color:rgba(255,255,255,0.4);
+  letter-spacing:4px;margin-bottom:20px}
+#mvp-list{display:flex;flex-direction:column;gap:8px;width:100%;max-width:300px}
+.mvp-row{display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:12px;
+  background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);
+  animation:mvpslide .5s ease both}
+@keyframes mvpslide{0%{transform:translateX(-30px);opacity:0}100%{transform:translateX(0);opacity:1}}
+.mvp-medal{font-size:22px;flex-shrink:0}
+.mvp-name{flex:1;font-family:'Orbitron',monospace;font-size:11px;font-weight:900;color:#fff;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mvp-dmg{font-family:'Orbitron',monospace;font-size:10px;color:#ff8888;font-weight:700}
+.mvp-row:nth-child(1){border-color:rgba(255,215,0,0.4);background:rgba(255,215,0,0.07)}
+.mvp-row:nth-child(2){border-color:rgba(192,192,192,0.4);background:rgba(192,192,192,0.05)}
+.mvp-row:nth-child(3){border-color:rgba(205,127,50,0.4);background:rgba(205,127,50,0.05)}
+.mvp-continue{font-family:'Orbitron',monospace;font-size:9px;color:rgba(255,255,255,0.3);
+  letter-spacing:3px;margin-top:20px;animation:rcnt 1s ease-in-out infinite alternate}
+
+/* ── WAVE TRANSITION ── */
+#wave-trans{position:absolute;inset:0;z-index:300;display:none;
+  align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at center,#08082a 0%,#000 100%)}
+#wave-trans.on{display:flex}
+.wt-content{text-align:center;padding:20px}
+.wt-wave-num{font-family:'Orbitron',monospace;font-size:10px;font-weight:900;
+  letter-spacing:8px;color:rgba(255,255,255,0.35);margin-bottom:8px}
+.wt-boss-name{font-family:'Orbitron',monospace;font-size:30px;font-weight:900;
+  color:#fff;text-shadow:var(--glow-boss);letter-spacing:3px;
+  animation:bossname 1s ease-in-out infinite alternate}
+@keyframes bossname{0%{text-shadow:var(--glow-boss)}100%{text-shadow:0 0 40px #fff,var(--glow-boss)}}
+.wt-vs-txt{font-size:13px;color:rgba(255,255,255,0.4);letter-spacing:4px;margin:8px 0}
+.wt-hero-name{font-family:'Orbitron',monospace;font-size:20px;font-weight:900;
+  color:var(--c-hero);text-shadow:var(--glow-hero);letter-spacing:2px}
+.wt-count{font-family:'Orbitron',monospace;font-size:70px;font-weight:900;
+  color:#fff;text-shadow:0 0 40px #fff;margin-top:14px}
+.wt-desc{font-family:'Rajdhani',sans-serif;font-size:13px;color:rgba(255,255,255,0.45);
+  letter-spacing:3px;margin-top:6px}
+
+/* ── START OVERLAY ── */
+#start-ov{position:absolute;inset:0;background:rgba(0,0,0,0.95);
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  z-index:2000;cursor:pointer}
+.start-logo{font-family:'Orbitron',monospace;font-size:10px;font-weight:900;
+  letter-spacing:6px;color:rgba(255,255,255,0.35);margin-bottom:16px}
+.start-game-title{font-family:'Orbitron',monospace;font-size:20px;font-weight:900;
+  color:#fff;letter-spacing:4px;text-align:center;margin-bottom:6px;text-shadow:var(--glow-hero)}
+.start-version{font-size:10px;color:var(--c-gold);letter-spacing:3px;
+  margin-bottom:4px;font-family:'Orbitron',monospace}
+.start-sub{font-size:11px;color:rgba(255,255,255,0.35);letter-spacing:2px;
+  margin-bottom:28px;text-align:center}
+.start-btn{font-family:'Orbitron',sans-serif;font-size:16px;font-weight:900;color:#000;
+  background:linear-gradient(45deg,var(--c-hero),var(--c-purple));
+  padding:15px 44px;border-radius:30px;border:none;
+  box-shadow:0 0 30px var(--c-hero),0 0 60px rgba(124,58,237,0.4);
+  cursor:pointer;animation:pulsea 2s infinite alternate;letter-spacing:2px}
+@keyframes pulsea{0%{transform:scale(1);filter:brightness(1)}100%{transform:scale(1.06);filter:brightness(1.2)}}
+.start-hint{margin-top:14px;font-size:10px;color:rgba(255,255,255,0.3);letter-spacing:3px}
+.start-features{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:0 20px}
+.sf-badge{font-size:8px;font-family:'Orbitron',monospace;padding:3px 8px;border-radius:10px;
+  border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.45);
+  background:rgba(255,255,255,0.03)}
+.sf-badge.new{border-color:rgba(255,215,0,0.4);color:var(--c-gold);background:rgba(255,215,0,0.05)}
+
+/* ── GIFT TYPES LIST ── */
+.gift-types{margin-top:14px;display:flex;flex-direction:column;gap:4px;width:100%;max-width:280px;padding:0 20px}
+.gt-row{display:flex;align-items:center;gap:8px;font-size:10px;color:rgba(255,255,255,0.45)}
+.gt-icon{font-size:14px;width:20px;text-align:center}
+.gt-name{color:var(--c-gold);font-family:'Orbitron',monospace;font-size:8px;font-weight:700;width:60px}
+.gt-skill{color:var(--c-hero);font-size:9px}
+
+/* ── FX ELEMENTS ── */
+.dmg-pop{position:absolute;font-family:'Orbitron',monospace;font-weight:900;
+  pointer-events:none;animation:dfloat 1.4s ease forwards;white-space:nowrap;z-index:80}
+@keyframes dfloat{0%{transform:translate(-50%,-50%) scale(0.6);opacity:1}
+  20%{transform:translate(-50%,-80%) scale(1.15);opacity:1}
+  100%{transform:translate(-50%,-220%) scale(0.85);opacity:0}}
+.dn{font-size:20px;color:#ff9999;text-shadow:0 0 8px #ff3366}
+.db{font-size:24px;color:#ff3366;text-shadow:0 0 12px #cc0033}
+.dh{font-size:18px;color:var(--c-green);text-shadow:0 0 8px #00cc66}
+.dcrit{font-size:28px;color:var(--c-gold);text-shadow:0 0 16px var(--c-gold),0 0 32px #ff8800}
+.ptcl{position:absolute;border-radius:50%;pointer-events:none;animation:pburst linear forwards}
+@keyframes pburst{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+.hplus{position:absolute;font-family:'Orbitron',monospace;font-size:18px;font-weight:900;
+  color:#7dff9a;text-shadow:0 0 10px #22c55e;pointer-events:none;z-index:75;
+  animation:hpop .9s ease forwards}
+@keyframes hpop{0%{transform:translate(-50%,-50%) scale(0.7);opacity:0}
+  25%{transform:translate(-50%,-65%) scale(1.1);opacity:1}
+  100%{transform:translate(-50%,-150%) scale(1);opacity:0}}
+.slash-fx{position:absolute;width:150px;height:6px;border-radius:3px;pointer-events:none;z-index:150;
+  animation:slashsw .4s cubic-bezier(.1,.9,.2,1) forwards}
+@keyframes slashsw{0%{transform:translate(-50%,-50%) rotate(var(--rot,45deg)) scaleX(0);opacity:1;filter:brightness(3)}
+  30%{transform:translate(-50%,-50%) rotate(var(--rot,45deg)) scaleX(1);opacity:1;filter:brightness(2)}
+  100%{transform:translate(-50%,-50%) rotate(var(--rot,45deg)) scaleX(0.2) scaleY(2);opacity:0}}
+.claw-fx{position:absolute;width:5px;height:110px;border-radius:50%;pointer-events:none;z-index:150;
+  opacity:0;transform:translate(-50%,-50%);animation:clawst .5s cubic-bezier(.1,.9,.2,1) forwards}
+@keyframes clawst{0%{transform:translate(-50%,-100%) scaleY(0);opacity:0}
+  20%{transform:translate(-50%,-50%) scaleY(1);opacity:1;filter:brightness(2.5)}
+  100%{transform:translate(-50%,50%) scaleY(0.5) scaleX(4);opacity:0}}
+.shield-fx{position:absolute;width:180px;height:180px;border-radius:50%;pointer-events:none;z-index:80;
+  transform:translate(-50%,-50%);animation:shpulse 1.2s cubic-bezier(.1,.9,.2,1) forwards}
+@keyframes shpulse{0%{transform:translate(-50%,-50%) scale(0.4);opacity:0}
+  20%{transform:translate(-50%,-50%) scale(1.1);opacity:1;filter:brightness(2)}
+  80%{transform:translate(-50%,-50%) scale(1);opacity:.8}100%{transform:translate(-50%,-50%) scale(1.3);opacity:0}}
+.pillar-fx{position:absolute;width:70px;height:100vh;pointer-events:none;z-index:60;
+  transform:translateX(-50%);transform-origin:bottom center;
+  background:linear-gradient(90deg,transparent,rgba(255,255,200,.85),white,rgba(255,255,200,.85),transparent);
+  box-shadow:0 0 80px rgba(255,255,0,.5);animation:holyrise 1s cubic-bezier(.1,.9,.2,1) forwards}
+@keyframes holyrise{0%{transform:translateX(-50%) scaleY(0);opacity:0}
+  20%{transform:translateX(-50%) scaleY(1);opacity:1;filter:brightness(2.5)}
+  80%{transform:translateX(-50%) scaleY(1);opacity:.8}
+  100%{transform:translateX(-50%) scaleY(1) scaleX(0);opacity:0}}
+.vortex-fx{position:absolute;width:140px;height:140px;border-radius:50%;pointer-events:none;z-index:90;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle,#000 10%,#4c1d95 40%,transparent 70%);
+  box-shadow:0 0 40px #7c3aed,inset 0 0 60px #000;animation:vortex 1.5s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes vortex{0%{transform:translate(-50%,-50%) scale(0) rotate(0deg);opacity:0}
+  30%{transform:translate(-50%,-50%) scale(1) rotate(180deg);opacity:1}
+  80%{transform:translate(-50%,-50%) scale(.9) rotate(720deg);opacity:1}
+  100%{transform:translate(-50%,-50%) scale(0) rotate(1080deg);opacity:0}}
+.magiccircle-fx{position:absolute;width:200px;height:50px;border-radius:50%;pointer-events:none;z-index:40;
+  transform:translate(-50%,-50%) rotateX(60deg);animation:mgcircle 1.8s ease-out forwards}
+@keyframes mgcircle{0%{transform:translate(-50%,-50%) rotateX(60deg) scale(0) rotateZ(0deg);opacity:0}
+  20%{transform:translate(-50%,-50%) rotateX(60deg) scale(1.2) rotateZ(45deg);opacity:1}
+  80%{transform:translate(-50%,-50%) rotateX(60deg) scale(1) rotateZ(180deg);opacity:.8}
+  100%{transform:translate(-50%,-50%) rotateX(60deg) scale(.5) rotateZ(360deg);opacity:0}}
+.missile{position:absolute;height:9px;pointer-events:none;z-index:50;width:20px;
+  border-radius:6px 8px 8px 6px;
+  background:linear-gradient(90deg,rgba(255,255,255,.3) 0%,currentColor 45%,rgba(255,255,255,.95) 100%);
+  box-shadow:0 0 10px currentColor,0 0 22px currentColor;
+  offset-rotate:auto;animation:misst .6s cubic-bezier(.4,0,.2,1) forwards;
+  margin-top:-4px;margin-left:-10px}
+@keyframes misst{0%{offset-distance:0%;opacity:0;transform:scale(.5)}20%{opacity:1;transform:scale(1)}100%{offset-distance:100%;opacity:0;transform:scale(1.5)}}
+.m-hero{color:var(--c-hero)}.m-boss{color:var(--c-boss)}.m-gold{color:var(--c-gold)}.m-purple{color:var(--c-purple)}
+.exp-ring{position:absolute;border-radius:50%;transform:translate(-50%,-50%);
+  animation:expring .6s ease-out forwards;pointer-events:none;z-index:101}
+@keyframes expring{0%{transform:translate(-50%,-50%) scale(.5);opacity:1}100%{transform:translate(-50%,-50%) scale(3.5);opacity:0}}
+.speech-b{position:absolute;bottom:108%;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,.9);padding:2px 7px;border-radius:8px;
+  border:1px solid rgba(255,255,255,.3);font-family:'Orbitron',monospace;
+  font-size:8px;font-weight:800;white-space:nowrap;pointer-events:none;z-index:260;
+  animation:spop 1.5s ease-out forwards}
+.speech-b.hero{border-color:var(--c-hero);box-shadow:0 0 6px rgba(0,229,255,.5);color:var(--c-hero)}
+.speech-b.boss{border-color:var(--c-boss);box-shadow:0 0 6px rgba(255,51,102,.5);color:var(--c-boss)}
+@keyframes spop{0%{opacity:0;transform:translate(-50%,5px) scale(.5)}15%{opacity:1;transform:translate(-50%,-3px) scale(1.1)}
+  30%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1;transform:translate(-50%,-10px)}100%{opacity:0;transform:translate(-50%,-20px)}}
+.lightning{position:absolute;pointer-events:none;z-index:160;width:4px;
+  background:linear-gradient(180deg,transparent,#fff,var(--c-hero),transparent);
+  border-radius:2px;transform-origin:top center;animation:ltning .3s ease-out forwards;opacity:.9}
+@keyframes ltning{0%{transform:scaleY(0);opacity:0;filter:brightness(3)}
+  30%{transform:scaleY(1);opacity:1;filter:brightness(2)}100%{transform:scaleY(1);opacity:0}}
+.big-exp{position:absolute;pointer-events:none;z-index:170;border-radius:50%;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle,white 0%,#ffcc00 20%,#ff7700 40%,#ff3366 60%,transparent 75%);
+  box-shadow:0 0 40px #ff7700,0 0 80px rgba(255,119,0,.6);animation:bigexp .6s ease-out forwards}
+@keyframes bigexp{0%{transform:translate(-50%,-50%) scale(0);opacity:1}
+  50%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-50%) scale(2);opacity:0}}
+.aura-ring{position:absolute;border-radius:50%;pointer-events:none;z-index:45;
+  transform:translate(-50%,-50%);animation:aring 2s ease-out forwards}
+@keyframes aring{0%{transform:translate(-50%,-50%) scale(.5);opacity:.8}
+  100%{transform:translate(-50%,-50%) scale(3);opacity:0}}
+
+/* ★ NEW: ULTIMATE SKILL OVERLAY */
+.ultimate-overlay{position:absolute;inset:0;pointer-events:none;z-index:175;
+  border-radius:0;display:flex;align-items:center;justify-content:center;
+  animation:ultfade 2s ease forwards}
+@keyframes ultfade{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0}}
+.ultimate-text{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;
+  color:#fff;letter-spacing:4px;text-align:center;padding:10px 24px;
+  border-radius:14px;background:rgba(0,0,0,0.7);
+  text-shadow:0 0 20px currentColor,0 0 40px currentColor;animation:utxt 2s ease}
+@keyframes utxt{0%{transform:scale(0.5);opacity:0}20%{transform:scale(1.15);opacity:1}
+  80%{transform:scale(1);opacity:1}100%{transform:scale(0.9);opacity:0}}
+</style>
+</head>
+<body>
+<div id="gc">
+  <!-- START -->
+  <div id="start-ov" onclick="this.style.display='none';document.dispatchEvent(new CustomEvent('app-start'))">
+    <div class="start-logo">⚔ TIKTOK LIVE GAME ⚔</div>
+    <div class="start-game-title">RIMURU RAID</div>
+    <div class="start-version">VERSION 3.0 – ULTIMATE EDITION</div>
+    <div class="start-sub">10 WAVES • LIVE INTERACTION • GIFT SKILLS</div>
+    <button class="start-btn">BẮT ĐẦU / START</button>
+    <div class="start-hint">CLICK ĐỂ KÍCH HOẠT ÂM THANH</div>
+    <div class="start-features">
+      <span class="sf-badge new">★ TÊN USER HIỆN TRỰC TIẾP</span>
+      <span class="sf-badge new">★ BOSS TAUNT</span>
+      <span class="sf-badge new">★ GIFT → CHIÊU ĐẶC BIỆT</span>
+      <span class="sf-badge">10 WAVES</span>
+      <span class="sf-badge">MVPs VINH DANH</span>
+      <span class="sf-badge">COMBO SYSTEM</span>
+    </div>
+    <div class="gift-types">
+      <div class="gt-row"><span class="gt-icon">🌹</span><span class="gt-name">ROSE</span><span class="gt-skill">→ Hero tấn công mạnh (+200% DMG)</span></div>
+      <div class="gt-row"><span class="gt-icon">🦁</span><span class="gt-name">LION</span><span class="gt-skill">→ Slash siêu cấp (5 nhát liên tiếp)</span></div>
+      <div class="gt-row"><span class="gt-icon">🌌</span><span class="gt-name">UNIVERSE</span><span class="gt-skill">→ ULTIMATE: Focus Burst toàn đội</span></div>
+      <div class="gt-row"><span class="gt-icon">💎</span><span class="gt-name">DIAMOND</span><span class="gt-skill">→ Heal tổng đội Hero (+500 HP)</span></div>
+      <div class="gt-row"><span class="gt-icon">🎯</span><span class="gt-name">FINGER HEART</span><span class="gt-skill">→ Boss rage +50% (buff boss)</span></div>
+    </div>
+  </div>
+
+  <div id="bg"><div class="stars" id="stars"></div></div>
+  <div id="rage-ov"></div>
+  <div id="s-flash"></div>
+  <div id="s-shake">
+    <!-- TOP BAR -->
+    <div id="top-bar">
+      <div id="wave-badge">RAID • W1</div>
+      <div id="timer-wrap">
+        <div id="timer-disp">1:15</div>
+        <div id="timer-label">TIME</div>
+      </div>
+      <div id="top-right">
+        <div id="player-pill"><span class="dot-live"></span>LIVE <span id="pcnt">0</span></div>
+        <div id="snd-btn">🔊</div>
+      </div>
+    </div>
+
+    <!-- HP ZONE -->
+    <div id="hp-zone">
+      <div class="hp-row">
+        <div class="hp-lbl b">BOSS</div>
+        <div class="bars-col">
+          <div class="bar-bg"><div id="boss-hp" class="bar-fill hp-fill" style="width:100%"></div></div>
+          <div class="bar-bg"><div id="boss-rage" class="bar-fill rage-fill"></div></div>
+        </div>
+        <div class="hp-name" id="boss-name-lbl">RIMURU</div>
+      </div>
+      <div class="hp-row">
+        <div class="hp-lbl h">HERO</div>
+        <div class="bars-col">
+          <div class="bar-bg"><div id="hero-hp" class="bar-fill hp-fill" style="width:100%"></div></div>
+          <div class="bar-bg"><div id="hero-rage" class="bar-fill rage-fill"></div></div>
+        </div>
+        <div id="dmg-pill">⚔<span id="tdmg">0</span></div>
+      </div>
+    </div>
+
+    <!-- BATTLE ARENA -->
+    <div id="arena">
+      <div id="boss-zone"><div id="boss-sp" class="sp-row"></div></div>
+      <div id="vs-div">
+        <div class="vs-line-l"></div>
+        <div class="vs-glow-orb"></div>
+        <div class="vs-txt">VS</div>
+        <div class="vs-line-r"></div>
+      </div>
+      <div id="hero-zone"><div id="hero-sp" class="sp-row"></div></div>
+    </div>
+
+    <div id="fx"></div>
+    <div id="phase-ban"><div id="phase-txt">BATTLE START!</div><div id="phase-sub">CHOOSE YOUR SIDE!</div></div>
+
+    <!-- ★ BOSS TAUNT -->
+    <div id="boss-taunt">
+      <div id="taunt-bubble">
+        <div id="taunt-name">RIMURU</div>
+        <div id="taunt-text">Ta là kẻ mạnh nhất!</div>
+      </div>
+    </div>
+
+    <!-- ★ GIFT ANNOUNCE -->
+    <div id="gift-announce">
+      <div class="gift-inner">
+        <span class="gift-icon" id="gift-icon">🌹</span>
+        <div class="gift-user" id="gift-user">User</div>
+        <div class="gift-action" id="gift-action">đã tặng Rose x1!</div>
+        <div class="gift-skill" id="gift-skill">⚡ POWER STRIKE +200%!</div>
+      </div>
+    </div>
+
+    <!-- STREAK + SKILL + COMBO -->
+    <div id="streak-ban"><div id="streak-txt">🔥 KILL STREAK!</div></div>
+    <div id="skill-alt"><div id="skill-txt">⚡ ULTIMATE READY!</div></div>
+    <div id="combo-meter">
+      <div id="combo-num">0</div>
+      <div id="combo-lbl">COMBO</div>
+      <div id="combo-bar-bg"><div id="combo-bar"></div></div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="admin">
+      <div class="adm-lbl">🕹</div>
+      <button id="bw0" class="adm-btn" onclick="GC.setWave(0)">W1</button>
+      <button id="bw1" class="adm-btn" onclick="GC.setWave(1)">W2</button>
+      <button id="bw2" class="adm-btn" onclick="GC.setWave(2)">W3</button>
+      <button id="bw3" class="adm-btn" onclick="GC.setWave(3)">W4</button>
+      <button id="bw4" class="adm-btn" onclick="GC.setWave(4)">W5</button>
+      <button id="bw5" class="adm-btn" onclick="GC.setWave(5)">W6</button>
+      <button id="bw6" class="adm-btn" onclick="GC.setWave(6)">W7</button>
+      <button id="bw7" class="adm-btn" onclick="GC.setWave(7)">W8</button>
+      <button id="bw8" class="adm-btn" onclick="GC.setWave(8)">W9</button>
+      <button id="bw9" class="adm-btn" onclick="GC.setWave(9)">W10</button>
+    </div>
+
+    <!-- LB -->
+    <div id="lb"><div class="lb-ttl">🏆 TOP</div><div id="lb-list"></div></div>
+
+    <!-- BOTTOM PANEL -->
+    <div id="bot">
+      <div id="cmd-row">
+        <span class="ctag h">HERO</span>
+        <span class="clist">/attack /slash /focus /guard /heal /barrier</span>
+        <span class="ctag b" style="margin-left:3px">BOSS</span>
+        <span class="clist">/crush /devour /corrupt /shield /summon /drain</span>
+      </div>
+      <div id="chat-box">
+        <div class="chat-ttl">💬 BATTLE LOG</div>
+        <div id="chat-msgs"></div>
+      </div>
+    </div>
+
+    <!-- RESULT -->
+    <div id="result-scr">
+      <div id="res-title" class="res-title res-win">CHIẾN THẮNG!</div>
+      <div id="res-sub" class="res-sub"></div>
+      <div id="res-wave" class="res-wave">WAVE TIẾP THEO SAU 5S...</div>
+    </div>
+
+    <!-- MVP SCREEN -->
+    <div id="mvp-scr">
+      <div id="mvp-title">⚔ TOP RAIDERS ⚔</div>
+      <div id="mvp-wave"></div>
+      <div id="mvp-list"></div>
+      <div class="mvp-continue">WAVE MỚI BẮT ĐẦU...</div>
+    </div>
+
+    <!-- WAVE TRANSITION -->
+    <div id="wave-trans">
+      <div class="wt-content">
+        <div class="wt-wave-num" id="wt-wnum">WAVE 2 / 10</div>
+        <div class="wt-boss-name" id="wt-boss">DEMON LORD</div>
+        <div class="wt-vs-txt">VS</div>
+        <div class="wt-hero-name" id="wt-hero">SHUNA</div>
+        <div class="wt-count" id="wt-count">3</div>
+        <div class="wt-desc" id="wt-desc">DARK DESCENT!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════
+   WAVES DATA
+════════════════════════════════════ */
+const WAVES=[
+  {boss:"RIMURU",   hero:"VEGA",      hp:3000,  bgColor:"#0a0a1e",accentB:"#00e5ff",accentH:"#ff6699",desc:"The Slime Awakens!",
+   taunts:["Ngươi dám thách ta? Thú vị đấy...","Ta là RIMURU – kẻ mạnh nhất đại lục!","Cảnh báo cuối: hãy đầu hàng!","Đội ngươi quá yếu để đánh ta.","Haha! Ta chưa dùng hết sức đâu!"]},
+  {boss:"DEMON LORD",hero:"SHUNA",   hp:5000,  bgColor:"#150a2e",accentB:"#a855f7",accentH:"#ff99cc",desc:"Dark Descent!",
+   taunts:["Ánh sáng của ngươi sẽ bị nuốt chửng!","Ta là bóng tối vĩnh cửu!","Demon Lord không bao giờ thua!","Tiếp tục đi... ta cần thêm năng lượng từ nỗi sợ!","Shuna... ngươi đáng thương quá!"]},
+  {boss:"MA VUONG",  hero:"BENIMARU", hp:8000,  bgColor:"#1a0a08",accentB:"#ff7700",accentH:"#ff4400",desc:"The Devil King!",
+   taunts:["Ngọn lửa của ngươi không sánh được với ta!","Ma Vương TA đã thức tỉnh!","Benimaru! Hãy quỳ xuống!","Sức mạnh của ngươi chỉ là trò trẻ con!","HAHAHA! Ta mới bắt đầu thôi!"]},
+  {boss:"VOID WRAITH",hero:"SOUEI",  hp:12000, bgColor:"#050518",accentB:"#330066",accentH:"#0044cc",desc:"Void Consumes All!",
+   taunts:["Khoảng không vô tận sẽ nuốt chửng tất cả!","Souei... ngươi cũng sẽ trở thành hư vô!","Không ai thoát khỏi Void của ta!","Ta tồn tại ngoài thời gian và không gian!","Đội của ngươi... đang biến mất từng chút!"]},
+  {boss:"DRAGON KING",hero:"MILIM", hp:18000, bgColor:"#1a0800",accentB:"#ffcc00",accentH:"#ff0000",desc:"Ancient Dragon Rage!",
+   taunts:["ROAAARRR! Ta là Vua Rồng ngàn năm!","Milim! Ngươi cũng là Demon Lord nhưng...","Ngọn lửa rồng sẽ thiêu rụi tất cả!","Vảy rồng ta không một vũ khí nào xuyên thủng!","Đây là sức mạnh của Rồng Cổ Đại!"]},
+  {boss:"SHADOW GOD", hero:"GABIRU", hp:24000, bgColor:"#0a000f",accentB:"#6600ff",accentH:"#9900cc",desc:"Eternal Darkness!",
+   taunts:["Ta là thần bóng tối... không có ánh sáng nào lọt qua!","Gabiru bé nhỏ, ngươi dám chống lại Thần?!","Bóng tối là vĩnh cửu – ánh sáng chỉ là tạm thời!","Ta xem thấy mọi nỗi sợ của ngươi...","SHADOW REALM đang gọi tên đội ngươi!"]},
+  {boss:"STORM TITAN",hero:"RANGA",  hp:32000, bgColor:"#001a1a",accentB:"#00ffaa",accentH:"#0088ff",desc:"Thunder Strikes!",
+   taunts:["SẤM SÉT! Đây mới là sức mạnh thực sự!","Ranga! Chó sói của ngươi không ăn thua!","Bão tố này sẽ cuốn phăng đội ngươi!","Mỗi tia sét là một đòn chí mạng!","STORM TITAN không có điểm yếu!"]},
+  {boss:"BLOOD QUEEN",hero:"DIABLO", hp:42000, bgColor:"#1a0005",accentB:"#ff0044",accentH:"#8800ff",desc:"Queen of Carnage!",
+   taunts:["Máu... ta cần thêm máu!","Diablo! Ngươi là tên hầu tốt của Rimuru thôi!","Nữ hoàng máu không bao giờ thua!","Ta đã uống máu ngàn kẻ thù mạnh hơn ngươi!","Đỏ... tất cả sẽ nhuốm màu đỏ!"]},
+  {boss:"CHAOS LORD", hero:"LUMINOUS",hp:55000,bgColor:"#0a0a00",accentB:"#ffff00",accentH:"#ffffff",desc:"Reality Shatters!",
+   taunts:["CHAOS là nguồn gốc của vũ trụ!","Luminous... ánh sáng không chống được hỗn loạn!","Thực tại đang vỡ vụn trong tay ta!","Khi Chaos Lord xuất hiện, mọi quy tắc biến mất!","Đội ngươi đang chiến đấu trong trật tự... sai lầm!"]},
+  {boss:"TRUE DEMON", hero:"RIMURU EX",hp:80000,bgColor:"#150000",accentB:"#ff2200",accentH:"#ffdd00",desc:"THE FINAL BATTLE!",
+   taunts:["RIMURU EX! Ngươi chỉ là phiên bản yếu hơn của ta!","TA LÀ QUỶ VƯƠNG THỰC SỰ!","Không có gì có thể ngăn cản ta!","10,000 năm ta chờ đợi khoảnh khắc này!","ĐÂY LÀ SỨC MẠNH CỦA QUỶ VƯƠNG THỰC SỰ! TREMBLEEEE!!!"]}
+];
+
+const CMDS={
+  attack:{rage:5,dmg:[50,100],type:"hero"},slash:{rage:10,dmg:[120,185],type:"hero"},
+  focus:{rage:15,mult:3,type:"hero"},guard:{reduce:.4,type:"hero"},
+  heal:{value:300,type:"hero"},barrier:{block:true,type:"hero"},
+  strike:{rage:5,dmg:[55,105],type:"boss"},crush:{rage:5,dmg:[65,120],type:"boss"},
+  devour:{dmg:[45,95],type:"boss"},corrupt:{dmg:[35,75],type:"boss"},
+  shield:{reduce:.4,type:"boss"},summon:{block:1,type:"boss"},drain:{dmg:[25,55],type:"boss"}
+};
+
+const G={
+  wave:0,phase:"BATTLE",timer:75,totalDmg:0,combo:0,comboTimer:null,
+  heroTeam:{hp:3000,maxHp:3000,rage:0,maxRage:100,players:[],leader:"VEGA"},
+  bossTeam:{hp:3000,maxHp:3000,rage:0,maxRage:100,players:[],leader:"RIMURU"},
+  buf:[],lb:{},timerInt:null,
+  tauntTimer:null,lastTauntIdx:-1
+};
+
+/* ════════════════════════════════════
+   AUDIO
+════════════════════════════════════ */
+const SFX={
+  impact:"https://assets.mixkit.co/active_storage/sfx/2188/2188-preview.mp3",
+  magic:"https://assets.mixkit.co/active_storage/sfx/2658/2658-preview.mp3",
+  win:"https://assets.mixkit.co/active_storage/sfx/2770/2770-preview.mp3",
+  lose:"https://assets.mixkit.co/active_storage/sfx/2009/2009-preview.mp3",
+  start:"https://assets.mixkit.co/active_storage/sfx/2658/2658-preview.mp3",
+  slash:"https://assets.mixkit.co/active_storage/sfx/2099/2099-preview.mp3",
+  crit:"https://assets.mixkit.co/active_storage/sfx/2121/2121-preview.mp3",
+  heal:"https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3",
+  shield:"https://assets.mixkit.co/active_storage/sfx/2009/2009-preview.mp3",
+  gift:"https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3",
+  ultimate:"https://assets.mixkit.co/active_storage/sfx/2770/2770-preview.mp3"
+};
+let muted=false;
+function sfx(n,v=0.5){
+  if(muted)return;const u=SFX[n];if(!u)return;
+  try{const a=new Audio(u);a.volume=v;a.playbackRate=0.92+Math.random()*.16;a.play().catch(()=>{});}catch(e){}
+}
+document.getElementById("snd-btn").onclick=()=>{
+  muted=!muted;
+  document.getElementById("snd-btn").textContent=muted?"🔇":"🔊";
+  document.getElementById("snd-btn").classList.toggle("muted",muted);
+};
+
+/* ════════════════════════════════════
+   SVG SPRITES
+════════════════════════════════════ */
+function slimeSVG(c1="#00fbff",c2="#0080ff"){
+  return`<svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg"><defs>
+  <radialGradient id="sg${c1.slice(1,4)}" cx="40%" cy="35%" r="60%"><stop offset="0%" stop-color="#aaffff"/><stop offset="40%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></radialGradient>
+  <filter id="sf"><feGaussianBlur stdDeviation="5" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/></filter></defs>
+  <g filter="url(#sf)"><ellipse cx="110" cy="192" rx="55" ry="10" fill="rgba(0,0,0,0.3)"/>
+  <path d="M110,38 C148,38 178,65 182,97 C190,133 186,168 175,178 C160,192 140,196 110,196 C80,196 60,192 45,178 C34,168 30,133 38,97 C42,65 72,38 110,38Z" fill="url(#sg${c1.slice(1,4)})"/>
+  <path d="M88,54 C105,46 126,46 142,57 C152,65 157,80 152,87 C141,79 119,72 99,72 C83,72 70,79 66,87 C62,79 68,59 88,54Z" fill="rgba(255,255,255,0.55)"/>
+  <ellipse cx="83" cy="115" rx="19" ry="21" fill="#e0f8ff"/><ellipse cx="83" cy="115" rx="12" ry="14" fill="#001833"/><ellipse cx="78" cy="108" rx="4.5" ry="5" fill="white" opacity=".92"/>
+  <ellipse cx="137" cy="115" rx="19" ry="21" fill="#e0f8ff"/><ellipse cx="137" cy="115" rx="12" ry="14" fill="#001833"/><ellipse cx="132" cy="108" rx="4.5" ry="5" fill="white" opacity=".92"/>
+  <path d="M88,148 Q110,167 132,148" stroke="#004466" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="68" cy="140" rx="11" ry="7" fill="rgba(255,140,140,0.38)"/>
+  <ellipse cx="152" cy="140" rx="11" ry="7" fill="rgba(255,140,140,0.38)"/>
+  </g></svg>`;
+}
+function demonSVG(clr="#b8a0e0"){
+  const id=clr.slice(1,4);
+  return`<svg viewBox="0 0 220 240" xmlns="http://www.w3.org/2000/svg"><defs>
+  <radialGradient id="dg${id}" cx="50%" cy="30%" r="60%"><stop offset="0%" stop-color="#f0e8ff"/><stop offset="50%" stop-color="${clr}"/><stop offset="100%" stop-color="#3d1060"/></radialGradient>
+  <filter id="df"><feGaussianBlur stdDeviation="5" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/></filter>
+  <linearGradient id="dc${id}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#1a0a30"/><stop offset="50%" stop-color="#2d1054"/><stop offset="100%" stop-color="#0d0520"/></linearGradient></defs>
+  <g filter="url(#df)">
+  <path d="M60,130 C50,145 40,170 35,200 C45,195 55,188 65,182 C70,195 80,210 110,222 C140,210 150,195 155,182 C165,188 175,195 185,200 C180,170 170,145 160,130Z" fill="url(#dc${id})"/>
+  <ellipse cx="110" cy="90" rx="42" ry="47" fill="url(#dg${id})"/>
+  <path d="M68,78 C63,53 71,33 84,26 C77,48 79,68 81,83Z" fill="#a0d0e8" opacity=".9"/>
+  <path d="M152,78 C157,53 149,33 136,26 C143,48 141,68 139,83Z" fill="#a0d0e8" opacity=".9"/>
+  <ellipse cx="92" cy="94" rx="13" ry="11" fill="#200040"/><ellipse cx="92" cy="94" rx="8" ry="9" fill="#7700ee"/><ellipse cx="89" cy="90" rx="3" ry="3" fill="white" opacity=".85"/>
+  <ellipse cx="128" cy="94" rx="13" ry="11" fill="#200040"/><ellipse cx="128" cy="94" rx="8" ry="9" fill="#7700ee"/><ellipse cx="125" cy="90" rx="3" ry="3" fill="white" opacity=".85"/>
+  <path d="M96,116 Q110,126 124,116" stroke="#5b2d8e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <circle cx="78" cy="130" r="5" fill="rgba(124,58,237,0.7)"><animate attributeName="cy" values="130;116;130" dur="1.8s" repeatCount="indefinite"/></circle>
+  <circle cx="142" cy="136" r="4" fill="rgba(168,85,247,.8)"><animate attributeName="cy" values="136;122;136" dur="2.2s" repeatCount="indefinite"/></circle>
+  </g></svg>`;
+}
+function dragonSVG(){return`<svg viewBox="0 0 220 240" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="drg" cx="50%" cy="30%" r="65%"><stop offset="0%" stop-color="#fff8e0"/><stop offset="40%" stop-color="#ffcc00"/><stop offset="100%" stop-color="#992200"/></radialGradient><filter id="drf"><feGaussianBlur stdDeviation="6" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/></filter></defs>
+  <g filter="url(#drf)"><path d="M110,200 C80,200 55,185 45,165 C30,140 28,100 40,75 C55,45 80,30 110,30 C140,30 165,45 180,75 C192,100 190,140 175,165 C165,185 140,200 110,200Z" fill="url(#drg)"/>
+  <path d="M55,70 C40,45 35,20 50,10 C48,35 58,55 68,68Z" fill="#cc3300" opacity=".9"/>
+  <path d="M165,70 C180,45 185,20 170,10 C172,35 162,55 152,68Z" fill="#cc3300" opacity=".9"/>
+  <ellipse cx="88" cy="105" rx="16" ry="14" fill="#331100"/><ellipse cx="88" cy="105" rx="10" ry="11" fill="#ff4400"/><ellipse cx="84" cy="100" rx="3.5" ry="4" fill="white" opacity=".9"/>
+  <ellipse cx="132" cy="105" rx="16" ry="14" fill="#331100"/><ellipse cx="132" cy="105" rx="10" ry="11" fill="#ff4400"/><ellipse cx="128" cy="100" rx="3.5" ry="4" fill="white" opacity=".9"/>
+  <path d="M92,140 Q110,155 128,140" stroke="#882200" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <circle cx="60" cy="120" r="8" fill="rgba(255,100,0,.6)"><animate attributeName="r" values="8;14;8" dur="1.2s" repeatCount="indefinite"/></circle>
+  <circle cx="160" cy="120" r="8" fill="rgba(255,100,0,.6)"><animate attributeName="r" values="8;14;8" dur="1.5s" repeatCount="indefinite"/></circle>
+  </g></svg>`;}
+function shadowSVG(){return`<svg viewBox="0 0 220 240" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="shg" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#9933ff"/><stop offset="60%" stop-color="#330099"/><stop offset="100%" stop-color="#000"/></radialGradient><filter id="shf"><feGaussianBlur stdDeviation="7" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/></filter></defs>
+  <g filter="url(#shf)"><path d="M110,210 C70,210 35,185 25,150 C15,115 20,65 45,42 C68,20 90,18 110,18 C130,18 152,20 175,42 C200,65 205,115 195,150 C185,185 150,210 110,210Z" fill="url(#shg)" opacity=".95"/>
+  <ellipse cx="85" cy="105" rx="20" ry="18" fill="#000"/><ellipse cx="85" cy="105" rx="12" ry="13" fill="#9900ff"/><ellipse cx="80" cy="99" rx="4" ry="4.5" fill="rgba(255,255,255,0.9)"/>
+  <ellipse cx="135" cy="105" rx="20" ry="18" fill="#000"/><ellipse cx="135" cy="105" rx="12" ry="13" fill="#9900ff"/><ellipse cx="130" cy="99" rx="4" ry="4.5" fill="rgba(255,255,255,0.9)"/>
+  <path d="M90,145 Q110,160 130,145" stroke="#6600cc" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <circle cx="110" cy="50" r="16" fill="rgba(153,0,255,.3)" stroke="#9900ff" stroke-width="2"><animate attributeName="r" values="16;24;16" dur="2s" repeatCount="indefinite"/></circle>
+  </g></svg>`;}
+function titanSVG(){return`<svg viewBox="0 0 220 240" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="tg" cx="50%" cy="30%" r="60%"><stop offset="0%" stop-color="#aaffee"/><stop offset="40%" stop-color="#00ffaa"/><stop offset="100%" stop-color="#004433"/></radialGradient><filter id="tf"><feGaussianBlur stdDeviation="5" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/></filter></defs>
+  <g filter="url(#tf)"><path d="M110,205 C75,205 42,182 32,152 C20,118 25,70 52,46 C74,26 94,22 110,22 C126,22 146,26 168,46 C195,70 200,118 188,152 C178,182 145,205 110,205Z" fill="url(#tg)"/>
+  <path d="M48,65 C25,48 18,22 32,8 C28,32 40,56 55,66Z" fill="#009966" opacity=".9"/>
+  <path d="M172,65 C195,48 202,22 188,8 C192,32 180,56 165,66Z" fill="#009966" opacity=".9"/>
+  <ellipse cx="86" cy="106" rx="17" ry="15" fill="#002200"/><ellipse cx="86" cy="106" rx="11" ry="12" fill="#00ee88"/><ellipse cx="82" cy="100" rx="3.5" ry="4" fill="white" opacity=".9"/>
+  <ellipse cx="134" cy="106" rx="17" ry="15" fill="#002200"/><ellipse cx="134" cy="106" rx="11" ry="12" fill="#00ee88"/><ellipse cx="130" cy="100" rx="3.5" ry="4" fill="white" opacity=".9"/>
+  <path d="M40,100 L20,120 L15,105 L5,125" stroke="#00ffaa" stroke-width="3" fill="none" opacity=".8"><animate attributeName="opacity" values=".8;.2;.8" dur=".6s" repeatCount="indefinite"/></path>
+  <path d="M180,100 L200,120 L205,105 L215,125" stroke="#00ffaa" stroke-width="3" fill="none" opacity=".8"><animate attributeName="opacity" values=".8;.2;.8" dur=".7s" repeatCount="indefinite"/></path>
+  </g></svg>`;}
+function bloodQueenSVG(){return`<svg viewBox="0 0 220 240" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="bqg" cx="50%" cy="35%" r="60%"><stop offset="0%" stop-color="#ffaabb"/><stop offset="40%" stop-color="#cc0044"/><stop offset="100%" stop-color="#330011"/></radialGradient><filter id="bqf"><feGaussianBlur stdDeviation="5" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/></filter></defs>
+  <g filter="url(#bqf)"><path d="M110,205 C78,205 48,186 36,158 C24,128 28,78 54,52 C72,32 92,26 110,26 C128,26 148,32 166,52 C192,78 196,128 184,158 C172,186 142,205 110,205Z" fill="url(#bqg)"/>
+  <path d="M62,42 C52,22 58,4 72,0 C64,20 66,38 70,50Z" fill="#cc0044" opacity=".9"/>
+  <path d="M158,42 C168,22 162,4 148,0 C156,20 154,38 150,50Z" fill="#cc0044" opacity=".9"/>
+  <ellipse cx="87" cy="106" rx="17" ry="15" fill="#1a0008"/><ellipse cx="87" cy="106" rx="10" ry="11" fill="#ff0055"/><ellipse cx="83" cy="100" rx="3.5" ry="4" fill="white" opacity=".9"/>
+  <ellipse cx="133" cy="106" rx="17" ry="15" fill="#1a0008"/><ellipse cx="133" cy="106" rx="10" ry="11" fill="#ff0055"/><ellipse cx="129" cy="100" rx="3.5" ry="4" fill="white" opacity=".9"/>
+  <circle cx="110" cy="45" r="18" fill="rgba(255,0,68,.25)" stroke="#ff0044" stroke-width="3"><animate attributeName="r" values="18;26;18" dur="1.5s" repeatCount="indefinite"/></circle>
+  </g></svg>`;}
+function chaosLordSVG(){return`<svg viewBox="0 0 220 240" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="clg" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="#ffffcc"/><stop offset="30%" stop-color="#ffff00"/><stop offset="70%" stop-color="#aa8800"/><stop offset="100%" stop-color="#332200"/></radialGradient><filter id="clf"><feGaussianBlur stdDeviation="6" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/></filter></defs>
+  <g filter="url(#clf)"><path d="M110,200 C78,200 48,178 37,152 C25,123 30,75 56,50 C76,30 96,24 110,24 C124,24 144,30 164,50 C190,75 195,123 183,152 C172,178 142,200 110,200Z" fill="url(#clg)"/>
+  <ellipse cx="86" cy="106" rx="18" ry="16" fill="#221100"/><ellipse cx="86" cy="106" rx="11" ry="12" fill="#ffcc00"/><ellipse cx="82" cy="100" rx="4" ry="4.5" fill="white"/>
+  <ellipse cx="134" cy="106" rx="18" ry="16" fill="#221100"/><ellipse cx="134" cy="106" rx="11" ry="12" fill="#ffcc00"/><ellipse cx="130" cy="100" rx="4" ry="4.5" fill="white"/>
+  <circle cx="110" cy="110" r="96" fill="none" stroke="rgba(255,220,0,.15)" stroke-width="3"><animate attributeName="r" values="96;112;96" dur="2s" repeatCount="indefinite"/></circle>
+  </g></svg>`;}
+function trueDemonSVG(){return`<svg viewBox="0 0 220 260" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="tdg" cx="50%" cy="30%" r="65%"><stop offset="0%" stop-color="#ff8866"/><stop offset="35%" stop-color="#ff2200"/><stop offset="70%" stop-color="#880000"/><stop offset="100%" stop-color="#110000"/></radialGradient><filter id="tdf"><feGaussianBlur stdDeviation="7" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/></filter></defs>
+  <g filter="url(#tdf)"><path d="M110,220 C72,220 36,196 22,164 C8,130 12,74 42,46 C64,24 88,18 110,18 C132,18 156,24 178,46 C208,74 212,130 198,164 C184,196 148,220 110,220Z" fill="url(#tdg)"/>
+  <path d="M30,55 C8,30 5,2 22,0 C14,28 26,50 40,62Z" fill="#cc2200" opacity=".92"/>
+  <path d="M190,55 C212,30 215,2 198,0 C206,28 194,50 180,62Z" fill="#cc2200" opacity=".92"/>
+  <ellipse cx="84" cy="108" rx="20" ry="18" fill="#110000"/><ellipse cx="84" cy="108" rx="13" ry="14" fill="#ff2200"/><ellipse cx="79" cy="101" rx="4.5" ry="5" fill="rgba(255,255,255,0.95)"/>
+  <ellipse cx="136" cy="108" rx="20" ry="18" fill="#110000"/><ellipse cx="136" cy="108" rx="13" ry="14" fill="#ff2200"/><ellipse cx="131" cy="101" rx="4.5" ry="5" fill="rgba(255,255,255,0.95)"/>
+  <path d="M88,148 Q110,168 132,148" stroke="#550000" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <circle cx="110" cy="108" r="106" fill="none" stroke="rgba(255,50,0,.2)" stroke-width="4"><animate attributeName="r" values="106;122;106" dur="1.5s" repeatCount="indefinite"/></circle>
+  </g></svg>`;}
+function heroBySVG(name){
+  const hmap={"VEGA":["#ff88cc","#ff3388"],"SHUNA":["#ffbbdd","#ff69b4"],"BENIMARU":["#ff8844","#cc3300"],"SOUEI":["#4488ff","#0033aa"],"MILIM":["#ff44aa","#880044"],"GABIRU":["#44ffaa","#008844"],"RANGA":["#aaccff","#2255aa"],"DIABLO":["#aa44ff","#440088"],"LUMINOUS":["#ffffaa","#aa8800"],"RIMURU EX":["#ffffff","#00aaff"]};
+  const [c1,c2]=hmap[name]||["#00fbff","#0080ff"];return slimeSVG(c1,c2);
+}
+function bossSVG(name){
+  const m={"RIMURU":()=>slimeSVG(),"DEMON LORD":()=>demonSVG("#b8a0e0"),"MA VUONG":()=>demonSVG("#c8b0f0"),"VOID WRAITH":()=>demonSVG("#6600cc"),"DRAGON KING":()=>dragonSVG(),"SHADOW GOD":()=>shadowSVG(),"STORM TITAN":()=>titanSVG(),"BLOOD QUEEN":()=>bloodQueenSVG(),"CHAOS LORD":()=>chaosLordSVG(),"TRUE DEMON":()=>trueDemonSVG()};
+  return(m[name]||m["RIMURU"])();
+}
+function minionHeroSVG(){return`<svg viewBox="0 0 80 100"><filter id="mh"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g class="body-bounce"><ellipse cx="40" cy="95" rx="20" ry="5" fill="rgba(0,0,0,.3)"/><path d="M20 90 Q20 45 40 45 Q60 45 60 90 Q60 106 40 106 Q20 106 20 90" fill="#00a2ff" stroke="#88ffff" stroke-width="1.5" filter="url(#mh)"/><circle cx="33" cy="72" r="4" fill="#000"/><circle cx="47" cy="72" r="4" fill="#000"/><path d="M30 46 L40 29 L50 46" fill="#555" stroke="#00fbff" stroke-width="1.5"/></g></svg>`;}
+function minionBossSVG(w){const c=[["#6e48aa","#ff00ff"],["#5b2d8e","#aa44ff"],["#7c3aed","#ff3399"],["#330066","#6600ff"],["#883300","#ff6600"],["#440088","#9900ff"],["#005533","#00ff88"],["#880022","#ff0055"],["#553300","#ffcc00"],["#550000","#ff2200"]];const[f,s]=c[w%c.length];return`<svg viewBox="0 0 85 110"><filter id="mb"><feGaussianBlur stdDeviation="1.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g class="body-bounce"><ellipse cx="42" cy="100" rx="22" ry="6" fill="rgba(0,0,0,.4)"/><path d="M20 95 Q20 50 42 50 Q65 50 65 95 Q65 112 42 112 Q20 112 20 95" fill="${f}" stroke="${s}" stroke-width="1.8" filter="url(#mb)"/><g class="eye-glow"><circle cx="35" cy="78" r="4.5" fill="#000"/><circle cx="35" cy="78" r="2" fill="${s}"/><circle cx="50" cy="78" r="4.5" fill="#000"/><circle cx="50" cy="78" r="2" fill="${s}"/></g></g></svg>`;}
+function makeChar(name,role,team,w){
+  const c=document.createElement("div");c.className="char";c.id=`ch-${name.replace(/\s+/g,"-")}`;c.setAttribute("data-r",role);
+  const m=document.createElement("div");m.className="sp-model";
+  m.innerHTML=role==="leader"?(team==="hero"?heroBySVG(name):bossSVG(name)):(team==="hero"?minionHeroSVG():minionBossSVG(w||0));
+  const lbl=document.createElement("div");lbl.className="sp-name";lbl.textContent=name;
+  c.appendChild(m);c.appendChild(lbl);return c;
+}
+
+/* ════════════════════════════════════
+   DOM
+════════════════════════════════════ */
+const D={
+  heroHp:document.getElementById("hero-hp"),heroRage:document.getElementById("hero-rage"),
+  bossHp:document.getElementById("boss-hp"),bossRage:document.getElementById("boss-rage"),
+  bossNameLbl:document.getElementById("boss-name-lbl"),waveBadge:document.getElementById("wave-badge"),
+  timerDisp:document.getElementById("timer-disp"),phaseBan:document.getElementById("phase-ban"),
+  phaseTxt:document.getElementById("phase-txt"),phaseSub:document.getElementById("phase-sub"),
+  fx:document.getElementById("fx"),sFlash:document.getElementById("s-flash"),
+  chatMsgs:document.getElementById("chat-msgs"),lbList:document.getElementById("lb-list"),
+  pcnt:document.getElementById("pcnt"),tdmg:document.getElementById("tdmg"),
+  shakeC:document.getElementById("s-shake"),heroSp:document.getElementById("hero-sp"),
+  bossSp:document.getElementById("boss-sp"),rageOv:document.getElementById("rage-ov"),
+  resultScr:document.getElementById("result-scr"),resTitle:document.getElementById("res-title"),
+  resSub:document.getElementById("res-sub"),resWave:document.getElementById("res-wave"),
+  mvpScr:document.getElementById("mvp-scr"),mvpWave:document.getElementById("mvp-wave"),
+  mvpList:document.getElementById("mvp-list"),
+  waveTrans:document.getElementById("wave-trans"),wtWnum:document.getElementById("wt-wnum"),
+  wtBoss:document.getElementById("wt-boss"),wtHero:document.getElementById("wt-hero"),
+  wtCount:document.getElementById("wt-count"),wtDesc:document.getElementById("wt-desc"),
+  bg:document.getElementById("bg"),comboNum:document.getElementById("combo-num"),comboBar:document.getElementById("combo-bar"),
+  streakBan:document.getElementById("streak-ban"),streakTxt:document.getElementById("streak-txt"),
+  bossTaunt:document.getElementById("boss-taunt"),tauntName:document.getElementById("taunt-name"),tauntText:document.getElementById("taunt-text"),
+  giftAnn:document.getElementById("gift-announce"),giftIcon:document.getElementById("gift-icon"),
+  giftUser:document.getElementById("gift-user"),giftAction:document.getElementById("gift-action"),giftSkill:document.getElementById("gift-skill")
+};
+
+/* ════════════════════════════════════
+   UI
+════════════════════════════════════ */
+function updateBars(t){
+  const team=t==="hero"?G.heroTeam:G.bossTeam;
+  const pct=Math.max(0,(team.hp/team.maxHp)*100);
+  const rpct=Math.max(0,(team.rage/team.maxRage)*100);
+  const bar=t==="hero"?D.heroHp:D.bossHp;
+  bar.style.width=pct+"%";
+  (t==="hero"?D.heroRage:D.bossRage).style.width=rpct+"%";
+  if(pct>60) bar.style.background="linear-gradient(90deg,#00ff88,#00ffcc)";
+  else if(pct>30) bar.style.background="linear-gradient(90deg,#ffdd00,#ffaa00)";
+  else{bar.style.background="linear-gradient(90deg,#ff3366,#ff0044)";if(pct<15)D.rageOv.classList.add("on");else D.rageOv.classList.remove("on");}
+}
+function updateSprites(t){
+  const team=t==="hero"?G.heroTeam:G.bossTeam;
+  const area=t==="hero"?D.heroSp:D.bossSp;
+  area.innerHTML="";
+  const ldr=makeChar(team.leader,"leader",t,G.wave);
+  const mins=team.players.slice(0,4).map(p=>makeChar(p.name,"minion",t,G.wave));
+  if(t==="boss"){mins.forEach(m=>area.appendChild(m));area.appendChild(ldr);}
+  else{area.appendChild(ldr);mins.forEach(m=>area.appendChild(m));}
+}
+function addChat(user,text,type){
+  const d=document.createElement("div");d.className=`cmsg ${type||""}`;
+  d.innerHTML=`<span class="cu">${user}</span>${text}`;
+  D.chatMsgs.appendChild(d);
+  while(D.chatMsgs.children.length>7)D.chatMsgs.removeChild(D.chatMsgs.firstChild);
+}
+function showBanner(txt,sub){D.phaseTxt.textContent=txt;D.phaseSub.textContent=sub||"";D.phaseBan.classList.add("on")}
+function hideBanner(){D.phaseBan.classList.remove("on")}
+function addCombo(n=1){
+  G.combo=Math.min(G.combo+n,99);D.comboNum.textContent=G.combo;
+  D.comboNum.classList.remove("pop");void D.comboNum.offsetWidth;D.comboNum.classList.add("pop");
+  D.comboBar.style.width=(G.combo/99*100)+"%";
+  if(G.comboTimer)clearTimeout(G.comboTimer);
+  G.comboTimer=setTimeout(()=>{G.combo=0;D.comboNum.textContent=0;D.comboBar.style.width="0%"},3000);
+  if(G.combo>0&&G.combo%10===0){D.streakTxt.textContent=`🔥 ${G.combo} COMBO! 🔥`;D.streakBan.classList.add("on");setTimeout(()=>D.streakBan.classList.remove("on"),2200);sfx("crit",.6);}
+}
+function updateLB(){
+  const sorted=Object.entries(G.lb).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  D.lbList.innerHTML="";
+  sorted.forEach(([n,d],i)=>{
+    const r=document.createElement("div");r.className="lb-row";
+    r.innerHTML=`<span class="lb-rank">${["🥇","🥈","🥉","4","5"][i]}</span><span class="lb-name">${n}</span><span class="lb-dmg">${d>=1000?(d/1000).toFixed(1)+"k":d}</span>`;
+    D.lbList.appendChild(r);
+  });
+}
+function updateAdminBtns(){for(let i=0;i<10;i++){const b=document.getElementById("bw"+i);if(b)b.classList.toggle("on",i===G.wave)}}
+function applyWaveTheme(w){
+  const wv=WAVES[w];
+  D.bg.style.background=`radial-gradient(ellipse at 50% 55%, ${wv.bgColor} 0%, #000010 70%, #000 100%)`;
+  D.bossSp.style.filter=`drop-shadow(0 0 16px ${wv.accentB}) drop-shadow(0 0 32px ${wv.accentB}88)`;
+  D.heroSp.style.filter=`drop-shadow(0 0 16px ${wv.accentH}) drop-shadow(0 0 32px ${wv.accentH}88)`;
+}
+
+/* ════════════════════════════════════
+   ★ BOSS TAUNT SYSTEM
+════════════════════════════════════ */
+function triggerTaunt(forcedMsg){
+  const wv=WAVES[G.wave];
+  let msg=forcedMsg;
+  if(!msg){
+    const pool=wv.taunts;
+    let idx;
+    do{idx=Math.floor(Math.random()*pool.length);}while(idx===G.lastTauntIdx&&pool.length>1);
+    G.lastTauntIdx=idx;msg=pool[idx];
+  }
+  D.tauntName.textContent=wv.boss;D.tauntText.textContent=msg;
+  D.bossTaunt.classList.remove("on");void D.bossTaunt.offsetWidth;D.bossTaunt.classList.add("on");
+  addChat(wv.boss,`"${msg.substring(0,40)}${msg.length>40?'..':''}"`,"boss");
+  setTimeout(()=>D.bossTaunt.classList.remove("on"),3500);
+}
+
+function triggerHPTaunt(pct){
+  const wv=WAVES[G.wave];
+  let msg="";
+  if(pct<=10) msg=`TA CÒN ${Math.round(pct)}% MÁU! NHƯNG CÁC NGƯƠI KHÔNG THỂ THẮNG!`;
+  else if(pct<=25) msg=`Đừng mừng sớm... ta đang giải phóng sức mạnh thật sự!`;
+  else if(pct<=50) msg=`Nửa máu rồi... Được thôi, ta nghiêm túc đây!`;
+  else if(pct<=75) msg=`Khá đấy... nhưng ta mới chỉ khởi động thôi!`;
+  if(msg) triggerTaunt(msg);
+}
+
+function startTauntLoop(){
+  if(G.tauntTimer)clearInterval(G.tauntTimer);
+  const baseDelay=12000+G.wave*2000;
+  G.tauntTimer=setInterval(()=>{if(G.phase==="BATTLE")triggerTaunt();},baseDelay+Math.random()*8000);
+  setTimeout(()=>{if(G.phase==="BATTLE")triggerTaunt();},3000);
+}
+
+/* ════════════════════════════════════
+   ★ USERNAME FLOATER
+════════════════════════════════════ */
+function spawnUserFloater(username,cmdName,team){
+  const area=team==="hero"?document.getElementById("hero-zone"):document.getElementById("boss-zone");
+  const rect=area.getBoundingClientRect();
+  const x=rect.left+rect.width/2+(Math.random()-.5)*rect.width*.5;
+  const y=team==="hero"?rect.top+20:rect.bottom-20;
+  const el=document.createElement("div");
+  el.className=`user-floater ${team}`;
+  const initial=username.charAt(0).toUpperCase();
+  const cmdEmojis={attack:"⚔",slash:"🗡",focus:"🔥",guard:"🛡",heal:"💚",barrier:"✨",strike:"💥",crush:"👊",devour:"🌀",corrupt:"💀",shield:"🛡",summon:"🔮",drain:"🩸"};
+  el.innerHTML=`<div class="uf-avatar">${initial}</div><span class="uf-name">${username}</span><span class="uf-action">${cmdEmojis[cmdName]||"⚡"} ${cmdName.toUpperCase()}</span>`;
+  el.style.left=x+"px";el.style.top=y+"px";
+  document.getElementById("fx").appendChild(el);
+  setTimeout(()=>el.remove(),2300);
+}
+
+/* ════════════════════════════════════
+   ★ GIFT SYSTEM
+════════════════════════════════════ */
+const GIFTS={
+  rose: {icon:"🌹",name:"ROSE",action:"đã tặng Rose!",skill:"⚡ POWER STRIKE +200%!",dmgMult:3,type:"hero"},
+  lion: {icon:"🦁",name:"LION",action:"đã tặng Lion!",skill:"🗡 SLASH BARRAGE x5!",isBarrage:true,type:"hero"},
+  universe:{icon:"🌌",name:"UNIVERSE",action:"đã tặng Universe!",skill:"💥 ULTIMATE: FOCUS BURST!",isUltimate:true,type:"hero"},
+  diamond:{icon:"💎",name:"DIAMOND",action:"đã tặng Diamond!",skill:"💚 TEAM HEAL +500HP!",healAmt:500,type:"hero"},
+  finger_heart:{icon:"🎯",name:"FINGER HEART",action:"đã tặng cho Boss!",skill:"😈 BOSS RAGE +50%!",isBuffBoss:true,type:"boss"}
+};
+
+function handleGift(username,giftKey){
+  const g=GIFTS[giftKey];if(!g)return;
+  D.giftIcon.textContent=g.icon;D.giftUser.textContent=username;
+  D.giftAction.textContent=g.action;D.giftSkill.textContent=g.skill;
+  D.giftAnn.classList.remove("on");void D.giftAnn.offsetWidth;D.giftAnn.classList.add("on");
+  sfx("gift",.7);addChat(username,`🎁 ${g.name} → ${g.skill}`,"gift");
+  setTimeout(()=>D.giftAnn.classList.remove("on"),3500);
+  const cx=window.innerWidth/2,cy=window.innerHeight/2;
+
+  if(g.isUltimate){
+    // UNIVERSE → Full team ultimate
+    spawnUltimate("🌌 UNIVERSE ULTIMATE! 🌌","#a855f7");
+    sfx("ultimate",.8);
+    const dmg=Math.floor(800+Math.random()*400);
+    G.bossTeam.hp=Math.max(0,G.bossTeam.hp-dmg);
+    G.totalDamage+=dmg;D.tdmg.textContent=G.totalDamage>=1000?(G.totalDamage/1000).toFixed(1)+"k":G.totalDamage;
+    G.lb[username]=(G.lb[username]||0)+dmg;updateLB();
+    spawnDmg(cx,cy-50,`💥${dmg}`,"dcrit");
+    for(let i=0;i<6;i++) setTimeout(()=>{spawnPtcls(Math.random()*window.innerWidth,Math.random()*window.innerHeight,"#a855f7",15);},i*200);
+    screenShake();sFlash("rgba(168,85,247,0.25)");
+    addCombo(10);
+    triggerTaunt("UNIVERSE ULTIMATE?! KHÔNG! Điều này không thể xảy ra!");
+  } else if(g.isBarrage){
+    // LION → 5-hit slash barrage
+    spawnUltimate("🦁 LION SLASH BARRAGE!","#ffaa00");
+    sfx("slash",.7);
+    const heroArea=document.getElementById("hero-zone");
+    const hr=heroArea.getBoundingClientRect();const sx=hr.left+hr.width/2,sy=hr.top+hr.height/2;
+    const oppArea=document.getElementById("boss-zone");const or=oppArea.getBoundingClientRect();const tx=or.left+or.width/2,ty=or.top+or.height/2;
+    for(let i=0;i<5;i++){
+      setTimeout(()=>{
+        const dmg=Math.floor(150+Math.random()*100);G.bossTeam.hp=Math.max(0,G.bossTeam.hp-dmg);
+        G.totalDamage+=dmg;G.lb[username]=(G.lb[username]||0)+dmg;
+        spawnSlash(tx+(Math.random()-.5)*80,ty+(Math.random()-.5)*40,"#ffaa00",Math.random()*180);
+        spawnDmg(tx+(Math.random()-.5)*50,ty+(Math.random()-.5)*40,`-${dmg}`,"dcrit");
+        spawnMissiles(sx,sy,tx,ty,"m-gold",1);
+        screenShake();sfx("slash",.5);addCombo(2);
+      },i*300);
+    }
+    setTimeout(()=>{D.tdmg.textContent=G.totalDamage>=1000?(G.totalDamage/1000).toFixed(1)+"k":G.totalDamage;updateLB();updateBars("boss");},1700);
+    triggerTaunt("Đòn đó... mạnh thật. Nhưng chưa đủ!");
+  } else if(g.isBuffBoss){
+    // FINGER HEART → buff boss rage
+    G.bossTeam.rage=Math.min(100,G.bossTeam.rage+50);updateBars("boss");
+    spawnUltimate("😈 BOSS POWERED UP!","#ff3366");
+    sFlash("rgba(255,51,102,.2)");screenShake();
+    triggerTaunt("HAHAHA! Cảm ơn tặng phẩm! Ta sẽ... tiêu diệt tất cả!");
+  } else if(g.healAmt){
+    // DIAMOND → team heal
+    G.heroTeam.hp=Math.min(G.heroTeam.maxHp,G.heroTeam.hp+g.healAmt);updateBars("hero");
+    spawnUltimate("💎 TEAM HEAL +500HP!","#00ff88");
+    const heroArea=document.getElementById("hero-zone");const hr=heroArea.getBoundingClientRect();
+    spawnHealPlus(hr.left+hr.width/2,hr.top+hr.height/2);spawnHolyPillar(hr.left+hr.width/2,hr.top+hr.height/2);
+    spawnPtcls(hr.left+hr.width/2,hr.top+hr.height/2,"#00ff88",30);sfx("heal",.7);
+    addChat("SYSTEM","💎 DIAMOND HEAL! Team Hero +500HP!","info");
+  } else if(g.dmgMult){
+    // ROSE → power strike
+    spawnUltimate("🌹 POWER STRIKE x3!","#ff3388");sfx("crit",.7);
+    const dmg=Math.floor((80+Math.random()*60)*g.dmgMult);
+    G.bossTeam.hp=Math.max(0,G.bossTeam.hp-dmg);G.totalDamage+=dmg;
+    G.lb[username]=(G.lb[username]||0)+dmg;
+    D.tdmg.textContent=G.totalDamage>=1000?(G.totalDamage/1000).toFixed(1)+"k":G.totalDamage;updateLB();
+    spawnDmg(cx,cy,`💥${dmg}`,"dcrit");
+    spawnPtcls(cx,cy,"#ff3388",40,150);screenShake();sFlash("rgba(255,51,136,.18)");
+    updateBars("boss");addCombo(5);
+  }
+  if(G.heroTeam.hp<=0)endBattle("BOSS WIN!",false);
+  if(G.bossTeam.hp<=0)endBattle("HERO WIN!",true);
+}
+
+function spawnUltimate(txt,color){
+  const el=document.createElement("div");el.className="ultimate-overlay";
+  el.style.background=`radial-gradient(ellipse at center, ${color}22 0%, transparent 70%)`;
+  el.style.border=`2px solid ${color}44`;
+  el.innerHTML=`<div class="ultimate-text" style="color:${color}">${txt}</div>`;
+  document.getElementById("fx").appendChild(el);
+  setTimeout(()=>el.remove(),2100);
+}
+
+/* ════════════════════════════════════
+   EFFECTS
+════════════════════════════════════ */
+function spawnDmg(x,y,txt,cls){const el=document.createElement("div");el.className=`dmg-pop ${cls}`;el.textContent=txt;el.style.left=x+"px";el.style.top=y+"px";D.fx.appendChild(el);setTimeout(()=>el.remove(),1500);}
+function spawnPtcls(cx,cy,color,count=10,spread=90){for(let i=0;i<count;i++){const el=document.createElement("div");el.className="ptcl";const sz=3+Math.random()*9,a=Math.random()*Math.PI*2,d=spread*(.5+Math.random());el.style.cssText=`width:${sz}px;height:${sz}px;background:${color};left:${cx}px;top:${cy}px;box-shadow:0 0 ${sz*2}px ${color};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;animation-duration:${.5+Math.random()*.8}s`;D.fx.appendChild(el);setTimeout(()=>el.remove(),1400);}}
+function sFlash(c="white"){D.sFlash.style.background=c;D.sFlash.style.opacity="1";setTimeout(()=>D.sFlash.style.opacity="0",100);}
+function screenShake(){D.shakeC.style.animation="none";D.shakeC.offsetHeight;D.shakeC.style.animation="shake .55s cubic-bezier(.36,.07,.19,.97) both";}
+function spawnMissiles(fx,fy,tx,ty,mcls,count=3){for(let i=0;i<count;i++){setTimeout(()=>{const el=document.createElement("div");el.className=`missile ${mcls}`;const mx=(fx+tx)/2,dir=fx<tx?1:-1;const cpx=mx-dir*(25+Math.random()*80);const cpy=Math.min(fy,ty)-(25+Math.random()*110);el.style.offsetPath=`path('M ${fx} ${fy} Q ${cpx} ${cpy} ${tx} ${ty}')`;const dur=280+Math.random()*220;el.style.animationDuration=`${dur}ms`;D.fx.appendChild(el);setTimeout(()=>{spawnPtcls(tx,ty,mcls.includes("hero")?"#00e5ff":mcls.includes("gold")?"#ffdd00":"#ff3366",6,50);spawnExpRing(tx,ty);el.remove();},dur);},i*110);}}
+function spawnExpRing(x,y){for(let i=0;i<2;i++){const el=document.createElement("div");el.className="exp-ring";el.style.cssText=`left:${x}px;top:${y}px;width:15px;height:15px;border:3px solid var(--c-hero);animation-delay:${i*.12}s`;D.fx.appendChild(el);setTimeout(()=>el.remove(),800);}}
+function spawnSlash(x,y,c="#00e5ff",ang=45){const el=document.createElement("div");el.className="slash-fx";el.style.cssText=`left:${x}px;top:${y}px;background:linear-gradient(90deg,transparent,white,${c},transparent);box-shadow:0 0 20px ${c};`;el.style.setProperty("--rot",ang+"deg");D.fx.appendChild(el);setTimeout(()=>el.remove(),600);}
+function spawnClaw(x,y,c="#ff3366"){[-30,0,30].forEach((ox,i)=>{const el=document.createElement("div");el.className="claw-fx";el.style.cssText=`left:${x+ox}px;top:${y}px;background:linear-gradient(180deg,transparent,white,${c},transparent);box-shadow:0 0 16px ${c};animation-delay:${i*.06}s`;D.fx.appendChild(el);setTimeout(()=>el.remove(),700);});}
+function spawnShieldFx(x,y,c="#00e5ff"){const el=document.createElement("div");el.className="shield-fx";el.style.cssText=`left:${x}px;top:${y}px;border:3px solid ${c};background:radial-gradient(circle,rgba(255,255,255,.25) 0%,transparent 70%);box-shadow:inset 0 0 40px ${c},0 0 60px ${c}`;D.fx.appendChild(el);setTimeout(()=>el.remove(),1500);}
+function spawnHolyPillar(x,y){const el=document.createElement("div");el.className="pillar-fx";el.style.left=x+"px";el.style.bottom="0";D.fx.appendChild(el);setTimeout(()=>el.remove(),1200);}
+function spawnVortex(x,y){const el=document.createElement("div");el.className="vortex-fx";el.style.left=x+"px";el.style.top=y+"px";D.fx.appendChild(el);setTimeout(()=>el.remove(),2000);}
+function spawnMagicCircle(x,y,c="#a855f7"){const el=document.createElement("div");el.className="magiccircle-fx";el.style.cssText=`left:${x}px;top:${y+40}px;border:4px dashed ${c};box-shadow:0 0 30px ${c},inset 0 0 30px ${c}`;D.fx.appendChild(el);setTimeout(()=>el.remove(),2000);}
+function spawnSpeech(parentEl,txt,type){if(!parentEl)return;const b=document.createElement("div");b.className=`speech-b ${type}`;b.textContent=txt;parentEl.appendChild(b);setTimeout(()=>b.remove(),1500);}
+function spawnHealPlus(x,y){for(let i=0;i<4;i++){const el=document.createElement("div");el.className="hplus";el.textContent="✚";el.style.left=`${x+(Math.random()-.5)*50}px`;el.style.top=`${y+(Math.random()-.5)*35}px`;el.style.animationDelay=`${i*.12}s`;D.fx.appendChild(el);setTimeout(()=>el.remove(),1200);}}
+function spawnBigExp(x,y,sz=80){const el=document.createElement("div");el.className="big-exp";el.style.cssText=`left:${x}px;top:${y}px;width:${sz}px;height:${sz}px`;D.fx.appendChild(el);setTimeout(()=>el.remove(),700);}
+function spawnAuraRing(x,y,c,sz=60){const el=document.createElement("div");el.className="aura-ring";el.style.cssText=`left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;border:3px solid ${c};box-shadow:0 0 15px ${c}`;D.fx.appendChild(el);setTimeout(()=>el.remove(),2200);}
+function spawnLightning(x,y,h=150,c="#00e5ff"){const el=document.createElement("div");el.className="lightning";el.style.cssText=`left:${x}px;top:${y}px;height:${h}px;background:linear-gradient(180deg,transparent,#fff,${c},transparent)`;D.fx.appendChild(el);setTimeout(()=>el.remove(),400);}
+
+/* ════════════════════════════════════
+   ACTION HANDLER
+════════════════════════════════════ */
+function handleAction(username,cmdName){
+  if(G.phase==="RESULT")return;
+  const cmd=CMDS[cmdName];if(!cmd)return;
+  const tname=cmd.type;
+  const team=tname==="hero"?G.heroTeam:G.bossTeam;
+  const opp=tname==="hero"?G.bossTeam:G.heroTeam;
+  const oppName=tname==="hero"?"boss":"hero";
+
+  if(!team.players.find(p=>p.name===username)){
+    team.players.push({name:username,dmg:0});updateSprites(tname);
+    D.pcnt.textContent=G.heroTeam.players.length+G.bossTeam.players.length;
+  }
+
+  const now=Date.now();G.buf.push({cmd:cmdName,user:username,team:tname,time:now});
+  G.buf=G.buf.filter(c=>now-c.time<2000);
+
+  let dmgMult=1;
+  if(cmdName==="focus"){
+    const fc=G.buf.filter(c=>c.cmd==="focus"&&c.team===tname).length;
+    if(fc<5){addChat(username,`tích tụ... (${fc}/5)`,tname);return;}
+    dmgMult=3;showBanner("🔥 FOCUS BURST x3!","DAMAGE TRIPLED!");setTimeout(hideBanner,2000);
+  }
+  team.rage=Math.min(team.maxRage,team.rage+(cmd.rage||0));
+
+  // ★ Spawn username floater
+  spawnUserFloater(username,cmdName,tname);
+
+  const charEl=document.getElementById(`ch-${username.replace(/\s+/g,"-")}`);
+  const oppArea=document.getElementById(oppName==="hero"?"hero-zone":"boss-zone");
+  const oppRect=oppArea.getBoundingClientRect();
+  const oppX=oppRect.left+oppRect.width/2,oppY=oppRect.top+oppRect.height/2;
+
+  let startX=oppX,startY=oppY;
+  if(charEl){
+    const r=charEl.getBoundingClientRect();startX=r.left+r.width/2;startY=r.top+r.height/2;
+    charEl.classList.add(tname==="hero"?"char-atk-l":"char-atk-r");
+    setTimeout(()=>charEl.classList.remove("char-atk-l","char-atk-r"),500);
+    spawnSpeech(charEl,`/${cmdName.toUpperCase()}!`,tname);
+    spawnPtcls(startX,startY,tname==="hero"?"#00e5ff":"#ff3366",8,55);
+  }
+  if(["attack","strike","crush","slash"].includes(cmdName))sfx("slash",.4);else sfx("magic",.4);
+
+  if(cmd.dmg){
+    const base=cmd.dmg[0]+Math.random()*(cmd.dmg[1]-cmd.dmg[0]);
+    const finalDmg=Math.floor(base*dmgMult);
+    const isCrit=dmgMult>1||Math.random()<.1;
+    opp.hp=Math.max(0,opp.hp-finalDmg);
+    if(tname==="hero"){G.totalDamage+=finalDmg;D.tdmg.textContent=G.totalDamage>=1000?(G.totalDamage/1000).toFixed(1)+"k":G.totalDamage;}
+    G.lb[username]=(G.lb[username]||0)+finalDmg;updateLB();
+    addCombo(isCrit?2:1);
+    oppArea.querySelectorAll(".char").forEach(s=>{s.classList.add("char-hit");setTimeout(()=>s.classList.remove("char-hit"),320);});
+    spawnDmg(oppX+(Math.random()-.5)*35,oppY+(Math.random()-.5)*25,isCrit?`💥${finalDmg}`:`-${finalDmg}`,isCrit?"dcrit":(tname==="hero"?"db":"dn"));
+    screenShake();
+    if(isCrit){sfx("crit",.6);sFlash("rgba(255,220,0,0.1)");}else sfx("impact",.45);
+
+    const wv=WAVES[G.wave];
+    if(cmdName==="slash"){spawnSlash(oppX,oppY,wv.accentB,Math.random()*180);spawnAuraRing(oppX,oppY,wv.accentB);}
+    else if(cmdName==="crush"){spawnClaw(oppX,oppY,wv.accentB);sFlash("rgba(255,0,0,.12)");}
+    else if(["devour","drain","corrupt"].includes(cmdName)){spawnVortex(oppX,oppY);}
+    else if(cmdName==="focus"){spawnBigExp(oppX,oppY,100);for(let i=0;i<4;i++)spawnMissiles(startX,startY,oppX,oppY,tname==="hero"?"m-hero":"m-boss",1);spawnAuraRing(oppX,oppY,"#fff",120);}
+    else if(cmdName==="strike"){spawnMissiles(startX,startY,oppX,oppY,"m-boss",4);spawnClaw(oppX,oppY,"#ff3366");}
+    else spawnMissiles(startX,startY,oppX,oppY,tname==="hero"?"m-hero":"m-boss",3);
+
+    if(G.wave>=6)spawnLightning(oppX,oppY-80,90,WAVES[G.wave].accentB);
+    if(G.wave>=8){spawnBigExp(oppX+20,oppY-20,50);spawnBigExp(oppX-20,oppY+20,40);}
+
+    // Taunt khi HP thay đổi mốc
+    const bPct=(opp.hp/opp.maxHp)*100;
+    if(tname==="hero"){const mileStones=[75,50,25,10];const m=mileStones.find(v=>bPct<=v&&(opp.hp+finalDmg)/opp.maxHp*100>v);if(m)setTimeout(()=>triggerHPTaunt(bPct),500);}
+  }
+
+  if(cmd.value){
+    team.hp=Math.min(team.maxHp,team.hp+cmd.value);
+    const selfArea=document.getElementById(tname==="hero"?"hero-zone":"boss-zone");
+    const sr=selfArea.getBoundingClientRect();
+    const sx=sr.left+sr.width/2,sy=sr.top+sr.height/2;
+    spawnHealPlus(sx,sy);spawnHolyPillar(sx,sy);spawnMagicCircle(sx,sy,"#a855f7");spawnPtcls(sx,sy,"#22c55e",20);sfx("heal",.5);
+    addChat("SYSTEM","✨ HEAL +"+cmd.value,"info");
+  }
+  if(["guard","barrier","shield","summon"].includes(cmdName)){
+    const selfArea=document.getElementById(tname==="hero"?"hero-zone":"boss-zone");
+    const sr=selfArea.getBoundingClientRect();const sx=sr.left+sr.width/2,sy=sr.top+sr.height/2;
+    if(cmdName==="summon"){spawnMagicCircle(sx,sy+30,"#ff3366");spawnPtcls(sx,sy,"#ffaa00",25);}
+    else{spawnShieldFx(sx,sy,tname==="hero"?WAVES[G.wave].accentH:WAVES[G.wave].accentB);spawnAuraRing(sx,sy,tname==="hero"?"#00e5ff":"#ff3366");}
+    sfx("shield",.4);
+  }
+  updateBars("hero");updateBars("boss");
+  addChat(username,`→ ${cmdName.toUpperCase()}!`,tname);
+  if(G.heroTeam.hp<=0)endBattle("BOSS WIN!",false);
+  if(G.bossTeam.hp<=0)endBattle("HERO WIN!",true);
+}
+
+/* ════════════════════════════════════
+   TIMER
+════════════════════════════════════ */
+function tick(){
+  if(G.phase==="RESULT")return;G.timer--;
+  const m=Math.floor(G.timer/60),s=G.timer%60;
+  D.timerDisp.textContent=`${m}:${s.toString().padStart(2,"0")}`;
+  D.timerDisp.className=G.timer<=10?"danger":G.timer<=20?"warn":"";
+  if(G.timer<=30&&G.wave>=5)triggerTaunt(["Tick tock... hết giờ rồi đây!","30 giây! Ta sắp thắng!","Thời gian không còn nhiều!"][Math.floor(Math.random()*3)]);
+  if(G.timer<=0)endBattle("TIME UP!",false);
+}
+
+/* ════════════════════════════════════
+   INIT ROUND
+════════════════════════════════════ */
+function initRound(){
+  G.phase="BATTLE";
+  const wv=WAVES[G.wave];
+  G.bossTeam.leader=wv.boss;G.heroTeam.leader=wv.hero;
+  G.bossTeam.maxHp=wv.hp;G.heroTeam.maxHp=Math.floor(wv.hp*.38);
+  G.heroTeam.hp=G.heroTeam.maxHp;G.bossTeam.hp=wv.hp;
+  G.heroTeam.players=[];G.bossTeam.players=[];
+  G.heroTeam.rage=0;G.bossTeam.rage=0;G.lb={};G.combo=0;G.totalDamage=0;
+  D.tdmg.textContent="0";D.comboNum.textContent=0;D.comboBar.style.width="0%";
+  D.waveBadge.textContent=`LIVE • W${G.wave+1}/10`;D.bossNameLbl.textContent=wv.boss;
+  D.resultScr.classList.remove("on");D.waveTrans.classList.remove("on");
+  D.mvpScr.classList.remove("on");D.rageOv.classList.remove("on");
+  D.bossTaunt.classList.remove("on");D.giftAnn.classList.remove("on");
+  updateAdminBtns();applyWaveTheme(G.wave);
+  updateBars("hero");updateBars("boss");updateSprites("hero");updateSprites("boss");updateLB();
+  showBanner(`⚔ WAVE ${G.wave+1} ⚔`,`${wv.hero} VS ${wv.boss} • ${wv.desc}`);
+  setTimeout(hideBanner,3500);sfx("start",.65);
+  G.timer=60+G.wave*5;if(G.timerInt)clearInterval(G.timerInt);G.timerInt=setInterval(tick,1000);
+  addChat("SYSTEM",`🌊 WAVE ${G.wave+1}: ${wv.desc}`,"system");
+  if(G.wave>=3)addChat("SYSTEM","💡 TẶNG GIFT để kích hoạt chiêu đặc biệt!","info");
+  startTauntLoop();
+}
+
+/* ════════════════════════════════════
+   END BATTLE + MVP
+════════════════════════════════════ */
+function endBattle(result,heroWin){
+  G.phase="RESULT";clearInterval(G.timerInt);
+  if(G.tauntTimer)clearInterval(G.tauntTimer);
+  const cx=window.innerWidth/2,cy=window.innerHeight/2;
+  spawnPtcls(cx,cy,heroWin?"#00e5ff":"#ff3366",120,200);spawnBigExp(cx,cy,160);
+  if(heroWin){
+    sfx("win",.7);sFlash("rgba(0,255,136,.15)");
+    D.resTitle.className="res-title res-win";D.resTitle.textContent="⚔ HERO WIN! ⚔";
+    D.resSub.textContent=`${G.bossTeam.leader} DEFEATED! TOTAL: ${G.totalDamage.toLocaleString()} DMG`;
+    if(G.wave<WAVES.length-1){
+      D.resWave.textContent="MVP VINH DANH SAU 3S...";D.resultScr.classList.add("on");
+      setTimeout(()=>{D.resultScr.classList.remove("on");showMVP();},3000);
+    }else{
+      D.resTitle.textContent="🏆 GRAND CHAMPION! 🏆";D.resSub.textContent="ALL 10 WAVES CLEARED! RIMURU RAID COMPLETED!";
+      D.resWave.textContent="🎊 LEGENDARY VICTORY! 🎊";D.resultScr.classList.add("on");
+      for(let i=0;i<10;i++)setTimeout(()=>spawnPtcls(Math.random()*window.innerWidth,Math.random()*window.innerHeight,"#ffd700",40),i*250);
+      triggerTaunt("... Ngươi thực sự đã thắng. Đáng kinh ngạc...");
+    }
+  }else{
+    sfx("lose",.6);sFlash("rgba(255,51,102,.15)");
+    D.resTitle.className="res-title res-lose";D.resTitle.textContent="💀 BOSS WIN! 💀";
+    D.resSub.textContent=`${G.heroTeam.leader} DEFEATED! RETRY WAVE ${G.wave+1}...`;
+    D.resWave.textContent="RETRY IN 5S...";D.resultScr.classList.add("on");
+    triggerTaunt("HA! Ta đã nói rồi – không ai thắng được ta!");
+    setTimeout(()=>initRound(),5000);
+  }
+}
+
+function showMVP(){
+  const sorted=Object.entries(G.lb).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  D.mvpWave.textContent=`WAVE ${G.wave+1} — ${WAVES[G.wave].desc.toUpperCase()}`;
+  D.mvpList.innerHTML="";
+  const medals=["🥇","🥈","🥉"];
+  sorted.forEach(([n,d],i)=>{
+    const r=document.createElement("div");r.className="mvp-row";r.style.animationDelay=`${i*.2}s`;
+    r.innerHTML=`<span class="mvp-medal">${medals[i]||"⭐"}</span><span class="mvp-name">${n}</span><span class="mvp-dmg">${d>=1000?(d/1000).toFixed(1)+"k":d} DMG</span>`;
+    D.mvpList.appendChild(r);
+  });
+  D.mvpScr.classList.add("on");
+  sfx("ultimate",.6);
+  for(let i=0;i<5;i++)setTimeout(()=>spawnPtcls(Math.random()*window.innerWidth,Math.random()*window.innerHeight,"#ffd700",20),i*200);
+  setTimeout(()=>{D.mvpScr.classList.remove("on");showWaveTransition();},4500);
+}
+
+function showWaveTransition(){
+  G.wave++;const nw=WAVES[G.wave];
+  D.wtWnum.textContent=`WAVE ${G.wave+1} / 10`;D.wtBoss.textContent=nw.boss;
+  D.wtHero.textContent=nw.hero;D.wtDesc.textContent=nw.desc;D.waveTrans.classList.add("on");
+  let n=3;D.wtCount.textContent=n;sfx("start",.7);
+  const ti=setInterval(()=>{n--;D.wtCount.textContent=n;sfx("impact",.4);if(n<=0){clearInterval(ti);initRound();}},1000);
+}
+
+/* ════════════════════════════════════
+   CONTROLS
+════════════════════════════════════ */
+window.GC={setWave:(i)=>{if(i>=0&&i<WAVES.length){G.wave=i;initRound();}}};
+
+/* ════════════════════════════════════
+   TIKTOK CONNECT
+════════════════════════════════════ */
+function connectTik(){
+  try{
+    const ws=new WebSocket("ws://localhost:21213");
+    ws.onopen=()=>addChat("SYSTEM","✅ TIKTOK CONNECTED – LIVE MODE!","system");
+    ws.onmessage=(e)=>{
+      try{
+        const d=JSON.parse(e.data);
+        const user=d.uniqueId||d.nickname||"viewer";
+        if(d.type==="comment"){
+          const msg=(d.comment||"").toLowerCase().trim();
+          if(CMDS[msg])handleAction(user,msg);
+        }
+        if(d.type==="gift"){
+          const gn=(d.giftName||"").toLowerCase().replace(/\s+/g,"_");
+          if(gn.includes("rose"))handleGift(user,"rose");
+          else if(gn.includes("lion"))handleGift(user,"lion");
+          else if(gn.includes("universe"))handleGift(user,"universe");
+          else if(gn.includes("diamond"))handleGift(user,"diamond");
+          else if(gn.includes("finger")||gn.includes("heart"))handleGift(user,"finger_heart");
+        }
+        if(d.type==="roomUser"){D.pcnt.textContent=d.viewerCount||D.pcnt.textContent}
+      }catch(err){}
+    };
+    ws.onerror=()=>addChat("SYSTEM","📡 DEMO MODE – Kết nối TikFinity để LIVE!","info");
+    ws.onclose=()=>setTimeout(connectTik,5000);
+  }catch(e){}
+}
+
+/* ════════════════════════════════════
+   DEMO MODE
+════════════════════════════════════ */
+function startDemo(){
+  const H=["SlimeKing","DarkHero","MagePro","TankBoi","HealerSan","NinjaZ","WarriorX","HealBot","CritMaster","SwordGod"];
+  const B=["GoblinBoss","OrcKing","CorruptSoul","VoidWraith","DemonEye","ChaosLord","DarkMage","VoidLord","DevilKing","BossKing"];
+  const HA=["attack","attack","attack","slash","focus","guard","heal","barrier","attack","slash"];
+  const BA=["strike","strike","crush","devour","corrupt","shield","summon","drain","strike","crush"];
+  setInterval(()=>{
+    if(G.phase!=="BATTLE")return;
+    const burst=Math.floor(Math.random()*2)+1;
+    for(let i=0;i<burst;i++)setTimeout(()=>{
+      const isH=Math.random()>.32;
+      const ul=isH?H:B,al=isH?HA:BA;
+      handleAction(ul[Math.floor(Math.random()*ul.length)],al[Math.floor(Math.random()*al.length)]);
+    },Math.random()*500);
+  },2200);
+  // Demo gifts
+  setInterval(()=>{
+    if(G.phase!=="BATTLE")return;
+    const giftKeys=["rose","lion","diamond"];
+    const u=["SuperFan","BigDonor","GiftKing","RoseQueen"][Math.floor(Math.random()*4)];
+    handleGift(u,giftKeys[Math.floor(Math.random()*giftKeys.length)]);
+  },45000);
+}
+
+/* ════════════════════════════════════
+   STARS + BOOT
+════════════════════════════════════ */
+function genStars(){
+  const cont=document.getElementById("stars");
+  for(let i=0;i<90;i++){
+    const s=document.createElement("div");s.className="star";
+    const sz=.4+Math.random()*2.8;
+    const hue=Math.random()>.5?190+Math.random()*60:260+Math.random()*60;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;background:hsl(${hue},100%,82%);--d:${2+Math.random()*5}s;--delay:${Math.random()*5}s`;
+    cont.appendChild(s);
+  }
+}
+document.addEventListener("app-start",()=>{sfx("start",.6)});
+function boot(){
+  if(!document.getElementById("timer-disp")){setTimeout(boot,50);return;}
+  genStars();initRound();connectTik();startDemo();
+}
+boot();
+
+</script>
+</body>
+</html>
